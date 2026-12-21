@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التوأم الرقمي لمعصرة الزيتون v2.2 | غرفة التحكم والسيطرة</title>
+  <title>التوأم الرقمي لمعصرة الزيتون v2.3 | غرفة التحكم والسيطرة</title>
   <style>
     :root {
       --olive-dark: #182b1b;
@@ -27,7 +27,7 @@
       background: linear-gradient(135deg, var(--olive-dark), var(--olive-main));
       color: #fff; padding: 22px 18px; border-bottom: 4px solid var(--gold);
     }
-    .container { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+    .container { max-width: 1260px; margin: 0 auto; padding: 0 16px; }
     .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .badge {
       display: inline-flex; align-items: center; gap: 6px;
@@ -73,7 +73,9 @@
     .failover-panel h3 { margin: 0 0 8px; color: #991b1b; font-size: 1.05rem; }
     .failover-panel ul { margin: 6px 0 0; padding-right: 18px; font-size: 0.88rem; color: #7f1d1d; }
 
-    .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr)); gap: 14px; }
+    /* Control Room: 2x2 grid so each malaxer has clear room for farmer name */
+    .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+    @media (max-width: 560px) { .lines-grid { grid-template-columns: 1fr; } }
     .line-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa; display: flex; flex-direction: column; justify-content: space-between; }
     .line-card.fault { border-color: var(--danger); background: #fff5f5; }
     .line-card.standby { opacity: 0.72; background: #f3f4f6; }
@@ -83,22 +85,47 @@
     .pill-standby { background: #6b7280; }
     .pill-fault { background: var(--danger); }
 
-    .line-meta { font-size: 0.82rem; color: var(--muted); min-height: 44px; display: flex; flex-direction: column; gap: 2px; }
+    .line-meta { font-size: 0.84rem; color: var(--muted); min-height: 40px; display: flex; flex-direction: column; gap: 2px; }
     .line-meta strong { color: var(--text); }
 
     .malaxer-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0; }
-    .malaxer { border-radius: 8px; padding: 8px 2px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 1px solid #cbd5cd; }
+    @media (max-width: 640px) { .malaxer-grid { grid-template-columns: repeat(4, 1fr); } }
+    .malaxer {
+      border-radius: 8px; padding: 6px 3px; text-align: center; border: 1px solid #cbd5cd;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px;
+    }
+    .malaxer .m-id { font-size: 0.75rem; font-weight: 800; }
+    .malaxer .m-ticket { font-size: 0.68rem; font-weight: 700; margin-top: 2px; }
+    .malaxer .m-owner {
+      font-size: 0.67rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      margin-top: 1px;
+    }
     .m-free { background: #dcfce7; color: #166534; border-color: #86efac; }
     .m-busy { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
     .m-fault { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
     .maint-ctrl { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 0.8rem; }
     .maint-ctrl input { width: 62px; padding: 4px 6px; border: 1px solid #cbd5cd; border-radius: 6px; text-align: center; font-weight: 700; }
     .line-actions { display: flex; gap: 6px; margin-top: 8px; }
     .btn-sm {
-      flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border);
+      flex: 1; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);
       background: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 700;
     }
     .btn-sm:hover { background: var(--olive-light); }
+    .btn-danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-export { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+    .btn-export:hover { background: #bae6fd; }
+
+    /* Queue Toolbar (Search + Export + Reset) */
+    .queue-toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding: 12px; background: #f8faf8; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .search-input {
+      flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid #cbd5cd; border-radius: 8px; font-size: 0.9rem;
+    }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .ticket-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
     @media (max-width: 880px) { .ticket-grid { grid-template-columns: 1fr; } }
@@ -133,8 +160,8 @@
     .alert-ok { background: #edf7ee; border-color: #7cc482; color: #14532d; }
     .alert-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: center; }
     th { background: var(--olive-light); color: var(--olive-dark); font-weight: 700; }
     tr.highlight { background: #e8f5e9; font-weight: 700; }
     .chart-img { width: 100%; max-height: 440px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
@@ -165,11 +192,11 @@
     <div class="header-top">
       <span class="badge">🫒 النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
       <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
-        ⚡ Python SimPy v2.2 + XGBoost Surrogate Digital Twin ↗
+        ⚡ Python SimPy v2.3 + XGBoost Surrogate Digital Twin ↗
       </a>
     </div>
-    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v2.2)</h1>
-    <p>تشغيل تلقائي للخلاطات بكفاءة 100% • فرز أولويات ذكي وموازنة أحمال الخطوط • آلية الانتقال والتعويض عند الأعطال</p>
+    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v2.3)</h1>
+    <p>تحديد اسم المزارع على كل خلاط • بحث فوري برقم الدور • حفظ وتصدير السجل اليومي (Excel/CSV) • تصفير القائمة</p>
   </div>
 </header>
 
@@ -213,9 +240,9 @@
     </div>
 
     <div class="card">
-      <h2>خريطة أرض المعصرة الحية (4 خطوط × 7 خلاطات = 28 خلاطاً)</h2>
+      <h2>خريطة أرض المعصرة الحية (4 خطوط × 7 خلاطات — باسم كل مزارع)</h2>
       <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
-        تمتلئ الخلاطات الفارغة تلقائياً من الطابور الحي لتحقيق أعلى كفاءة تشغيلية. حدد مدة الصيانة واضغط <strong>"محاكاة عطل"</strong> لاختبار تحويل الأدوار.
+        كل خلاط يعرض رقم التذكرة واسم المزارع المخصص له حالياً (مرّر الماوس على أي خلاط للتفاصيل).
       </p>
       <div class="lines-grid" id="linesGrid"></div>
     </div>
@@ -225,7 +252,7 @@
   <section id="tab-ticket" class="tab-panel">
     <div class="ticket-grid">
       <div class="card no-print">
-        <h2>إصدار تذكرة دور جديدة (فرز أولويات تلقائي + موازنة أحمال)</h2>
+        <h2>إصدار تذكرة دور جديدة (حفظ تلقائي في السجل اليومي)</h2>
         <div class="form-grid">
           <div class="field"><label>اسم المزارع</label><input type="text" id="fName" value="أبو هيثم" oninput="updateTicket()" /></div>
           <div class="field"><label>رقم الهاتف (للواتساب)</label><input type="text" id="fPhone" value="0790000000" oninput="updateTicket()" /></div>
@@ -263,7 +290,11 @@
           </div>
         </div>
         <div id="splitBox"></div>
-        <button class="btn-primary" onclick="addToLiveQueue()">✅ اعتماد وإصدار التذكرة وإضافتها للطابور الحي</button>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.84rem; color:var(--olive-dark); cursor:pointer;">
+          <input type="checkbox" id="autoDownloadCsv" />
+          تحديث وتنزيل ملف السجل (CSV) تلقائياً مع كل تسجيل دور جديد
+        </label>
+        <button class="btn-primary" onclick="addToLiveQueue()">✅ اعتماد وإصدار التذكرة وإضافتها للطابور والسجل</button>
       </div>
 
       <div>
@@ -294,11 +325,21 @@
     </div>
 
     <div class="card no-print" style="margin-top:18px;">
-      <h2>جدول الطابور الحي اليومي — مرتب تلقائياً حسب الأولوية (Live Priority Queue)</h2>
+      <h2>جدول الطابور الحي اليومي — مرتب تلقائياً حسب الأولوية</h2>
+      <div class="queue-toolbar">
+        <input type="text" id="queueSearch" class="search-input" placeholder="🔍 ابحث برقم الدور (مثل M-009) أو باسم المزارع..." oninput="renderLiveQueue()" />
+        <div class="toolbar-actions">
+          <button class="btn-sm btn-export" onclick="exportDailyLogCSV()">📥 تحميل ملف السجل (Excel/CSV) (<span id="logCount">0</span>)</button>
+          <button class="btn-sm btn-danger" onclick="resetQueue()">🗑️ تصفير القائمة</button>
+        </div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
-            <tr><th>رقم التذكرة</th><th>المزارع</th><th>الوزن (كغم)</th><th>الخلاطات</th><th>الخط</th><th>عمر القطاف</th><th>خطر التخمّر</th><th>إجراء</th></tr>
+            <tr>
+              <th>رقم الدور</th><th>المزارع</th><th>الوزن (كغم)</th><th>الخلاطات</th>
+              <th>الخط</th><th>عمر القطاف</th><th>خطر التخمّر</th><th>الحالة</th><th>الإجراء</th>
+            </tr>
           </thead>
           <tbody id="liveQueueBody"></tbody>
         </table>
@@ -306,7 +347,7 @@
     </div>
   </section>
 
-  <!-- TAB 3: SIMPY & XGBOOST OPERATIONAL RESULTS (NO FINANCIALS) -->
+  <!-- TAB 3: SIMPY & XGBOOST OPERATIONAL RESULTS -->
   <section id="tab-results" class="tab-panel">
     <div class="kpi-grid">
       <div class="kpi ok">
@@ -348,7 +389,7 @@
 
     <div class="card">
       <h2>الرسم البياني لمحاكاة 30 تكراراً (<span dir="ltr">results/scenario_comparison_30runs.png</span>)</h2>
-      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.2" />
+      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.3" />
     </div>
 
     <div class="card">
@@ -391,6 +432,9 @@
 
 <script>
   const LINE_CAPACITY_KG_PER_HR = 1800;
+  const STORAGE_KEY_QUEUE = 'olive_mill_queue_v23';
+  const STORAGE_KEY_LOG = 'olive_mill_daily_log_v23';
+  const STORAGE_KEY_COUNTER = 'olive_mill_counter_v23';
 
   const millLines = [
     { id: 1, currentTicket: 'M-001', farmer: 'خالد الطوالبة', currentKg: 1200, baseMalaxers: 2, fault: false, maintHours: 5, active: true },
@@ -399,15 +443,24 @@
     { id: 4, currentTicket: 'M-004', farmer: 'سالم الزعبي',   currentKg: 750,  baseMalaxers: 2, fault: false, maintHours: 5, active: true }
   ];
 
-  // priorityScore: 3 = High Risk, 2 = Medium, 1 = Safe
-  let liveQueue = [
-    { ticket: 'M-005', name: 'محمود عبيدات', kg: 850, malax: 2, line: 1, age: 36, priorityScore: 3, risk: '🔴 مرتفع جداً (أولوية قصوى)' },
-    { ticket: 'M-007', name: 'يوسف المومني', kg: 1100, malax: 2, line: 3, age: 24, priorityScore: 2, risk: '🟡 متوسط' },
-    { ticket: 'M-006', name: 'عمران بني هاني', kg: 550, malax: 1, line: 2, age: 12, priorityScore: 1, risk: '✅ آمن' },
-    { ticket: 'M-008', name: 'إبراهيم الصمادي', kg: 450, malax: 1, line: 4, age: 4, priorityScore: 1, risk: '✅ آمن' }
+  const defaultQueue = [
+    { ticket: 'M-005', name: 'محمود عبيدات', phone: '0790000001', kg: 850, malax: 2, line: 1, age: 36, priorityScore: 3, risk: '🔴 مرتفع جداً (أولوية قصوى)', registeredAt: '08:15' },
+    { ticket: 'M-007', name: 'يوسف المومني', phone: '0790000002', kg: 1100, malax: 2, line: 3, age: 24, priorityScore: 2, risk: '🟡 متوسط', registeredAt: '08:20' },
+    { ticket: 'M-006', name: 'عمران بني هاني', phone: '0790000003', kg: 550, malax: 1, line: 2, age: 12, priorityScore: 1, risk: '✅ آمن', registeredAt: '08:25' },
+    { ticket: 'M-008', name: 'إبراهيم الصمادي', phone: '0790000004', kg: 450, malax: 1, line: 4, age: 4, priorityScore: 1, risk: '✅ آمن', registeredAt: '08:30' }
   ];
-  let nextTicketCounter = 9;
+
+  let liveQueue = JSON.parse(localStorage.getItem(STORAGE_KEY_QUEUE) || 'null') || [...defaultQueue];
+  let dailyLog = JSON.parse(localStorage.getItem(STORAGE_KEY_LOG) || 'null') || defaultQueue.map(q => ({ ...q, status: 'في الطابور' }));
+  let nextTicketCounter = Number(localStorage.getItem(STORAGE_KEY_COUNTER)) || 9;
   let failoverLog = [];
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY_QUEUE, JSON.stringify(liveQueue));
+    localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(dailyLog));
+    localStorage.setItem(STORAGE_KEY_COUNTER, String(nextTicketCounter));
+    document.getElementById('logCount').textContent = dailyLog.length;
+  }
 
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -452,18 +505,38 @@
     const totalKg = onLinesKg + queueKg;
     const totalFarmers = activeHealthy.length + liveQueue.length;
 
-    // Dynamically fill free malaxers (up to 7/line) from queued loads assigned to that line
     let totalBusyMalaxers = 0;
     const totalAvailableMalaxers = activeHealthy.length * 7;
+    const ticketsInMalaxers = new Set();
 
     millLines.forEach(ln => {
+      ln.malaxerSlots = [];
       if (ln.fault || !ln.active) {
         ln.liveBusyMalaxers = 0;
-      } else {
-        const queuedMalaxForLine = liveQueue.filter(q => q.line === ln.id).reduce((s, q) => s + q.malax, 0);
-        ln.liveBusyMalaxers = Math.min(7, ln.baseMalaxers + queuedMalaxForLine);
-        totalBusyMalaxers += ln.liveBusyMalaxers;
+        for (let i = 0; i < 7; i++) ln.malaxerSlots.push(null);
+        return;
       }
+
+      // 1. Fill base malaxers with current farmer on line
+      for (let i = 0; i < ln.baseMalaxers && ln.malaxerSlots.length < 7; i++) {
+        ln.malaxerSlots.push({ ticket: ln.currentTicket, owner: ln.farmer, kg: ln.currentKg });
+      }
+
+      // 2. Fill remaining free malaxers with queued farmers assigned to this line
+      const lineQ = liveQueue.filter(q => q.line === ln.id);
+      for (const q of lineQ) {
+        if (ln.malaxerSlots.length >= 7) break;
+        const slotsLeft = 7 - ln.malaxerSlots.length;
+        const take = Math.min(q.malax, slotsLeft);
+        for (let k = 0; k < take; k++) {
+          ln.malaxerSlots.push({ ticket: q.ticket, owner: q.name, kg: q.kg });
+        }
+        ticketsInMalaxers.add(q.ticket);
+      }
+
+      ln.liveBusyMalaxers = ln.malaxerSlots.length;
+      totalBusyMalaxers += ln.liveBusyMalaxers;
+      while (ln.malaxerSlots.length < 7) ln.malaxerSlots.push(null);
     });
 
     const currentCapacityPerHr = Math.max(1, activeHealthy.length) * LINE_CAPACITY_KG_PER_HR;
@@ -473,7 +546,7 @@
 
     return {
       activeHealthy, faultLines, onLinesKg, queueKg, totalKg, totalFarmers,
-      totalBusyMalaxers, totalAvailableMalaxers, estHoursAll, extraDelayHrs
+      totalBusyMalaxers, totalAvailableMalaxers, estHoursAll, extraDelayHrs, ticketsInMalaxers
     };
   }
 
@@ -488,11 +561,20 @@
       const statusTxt = ln.fault ? `صيانة (${ln.maintHours} س)` : (ln.active ? `شغّال (${ln.liveBusyMalaxers}/7)` : 'استعداد');
 
       let malaxHtml = '';
-      for (let m = 1; m <= 7; m++) {
-        let mCls = 'm-free';
-        if (ln.fault) mCls = 'm-fault';
-        else if (ln.active && m <= ln.liveBusyMalaxers) mCls = 'm-busy';
-        malaxHtml += `<div class="malaxer ${mCls}">خ${m}</div>`;
+      for (let m = 0; m < 7; m++) {
+        const slot = ln.malaxerSlots[m];
+        if (ln.fault) {
+          malaxHtml += `<div class="malaxer m-fault" title="الخط في الصيانة"><span class="m-id">خ${m+1}</span><span class="m-owner">صيانة</span></div>`;
+        } else if (slot) {
+          const shortName = slot.owner.split(' ')[0];
+          malaxHtml += `<div class="malaxer m-busy" title="خلاط ${m+1} | ${slot.ticket} — ${slot.owner} (${slot.kg} كغم)">
+            <span class="m-id">خ${m+1}</span>
+            <span class="m-ticket">${slot.ticket}</span>
+            <span class="m-owner">${shortName}</span>
+          </div>`;
+        } else {
+          malaxHtml += `<div class="malaxer m-free" title="خلاط ${m+1} فاضي"><span class="m-id">خ${m+1}</span><span class="m-owner">فاضي</span></div>`;
+        }
       }
 
       const lineQueueCount = liveQueue.filter(q => q.line === ln.id).length;
@@ -507,7 +589,7 @@
             <div class="line-meta">
               ${ln.fault
                 ? `<strong style="color:#991b1b;">متوقف للصيانة</strong><span>المدة المقدرة: ${ln.maintHours} ساعات</span>`
-                : `<span>الدور: <strong>${ln.currentTicket} — ${ln.farmer}</strong></span><span>الوزن: <strong>${ln.currentKg.toLocaleString()} كغم</strong> | بالطابور: <strong>${lineQueueCount}</strong></span>`
+                : `<span>العصر الحالي: <strong>${ln.currentTicket} — ${ln.farmer}</strong> (${ln.currentKg.toLocaleString()} كغم)</span><span>الحمولات المنتظرة على الخط: <strong>${lineQueueCount}</strong></span>`
               }
             </div>
             <div class="malaxer-grid">${malaxHtml}</div>
@@ -556,6 +638,7 @@
     }
 
     renderTV(stats);
+    return stats;
   }
 
   function setMaintHours(id, val) {
@@ -587,6 +670,7 @@
       failoverLog.push(`عاد الخط #${id} للعمل بكامل طاقته وتمت استعادة السعة الإنتاجية.`);
     }
 
+    saveState();
     renderControlRoom();
     renderLiveQueue();
     updateTicket();
@@ -628,6 +712,7 @@
 
   function updateTicket() {
     const name = document.getElementById('fName').value.trim() || 'مزارع';
+    const phone = document.getElementById('fPhone').value.trim() || '';
     const currKg = Math.max(0, Number(document.getElementById('currKg').value) || 0);
     const expExtra = Math.max(0, Number(document.getElementById('expExtraKg').value) || 0);
     const unann = Math.max(0, Number(document.getElementById('unannKg').value) || 0);
@@ -685,37 +770,104 @@
     }
 
     currentTicketObj = {
-      ticket: tCode, name, kg: effectiveKg, malax: bookedMalax, line: assignedLine,
+      ticket: tCode, name, phone, kg: effectiveKg, malax: bookedMalax, line: assignedLine,
       age: ageHrs, priorityScore, risk: riskText, wait: estWait,
+      registeredAt: now.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
       start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
     };
   }
 
   function addToLiveQueue() {
-    liveQueue.push({ ...currentTicketObj });
+    const entry = { ...currentTicketObj };
+    liveQueue.push(entry);
+    dailyLog.push({ ...entry, status: 'في الطابور' });
     nextTicketCounter++;
     sortQueueByPriority();
-    renderLiveQueue();
+    saveState();
     renderControlRoom();
+    renderLiveQueue();
+    updateTicket();
+
+    if (document.getElementById('autoDownloadCsv').checked) {
+      exportDailyLogCSV();
+    }
+  }
+
+  function finishPressing(ticketCode) {
+    const idx = liveQueue.findIndex(q => q.ticket === ticketCode);
+    if (idx !== -1) {
+      liveQueue.splice(idx, 1);
+      const logItem = dailyLog.find(d => d.ticket === ticketCode);
+      if (logItem) logItem.status = 'تم العصر';
+      saveState();
+      renderControlRoom();
+      renderLiveQueue();
+      updateTicket();
+    }
+  }
+
+  function resetQueue() {
+    if (!confirm('هل أنت متأكد من تصفير قائمة الطابور الحي بالكامل؟')) return;
+    liveQueue = [];
+    nextTicketCounter = 5;
+    saveState();
+    renderControlRoom();
+    renderLiveQueue();
     updateTicket();
   }
 
-  function removeFromQueue(idx) {
-    liveQueue.splice(idx, 1);
-    renderLiveQueue();
-    renderControlRoom();
-    updateTicket();
+  function exportDailyLogCSV() {
+    const headers = ['رقم الدور', 'اسم المزارع', 'الهاتف', 'الوزن (كغم)', 'الخلاطات', 'الخط', 'عمر القطاف (ساعة)', 'تقييم التخمّر', 'وقت التسجيل', 'الحالة'];
+    const rows = dailyLog.map(d => [
+      d.ticket, d.name, d.phone || '', d.kg, d.malax, `الخط ${d.line}`, d.age, d.risk, d.registeredAt || '', d.status || 'في الطابور'
+    ]);
+    const csvContent = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `olive_mill_daily_log_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function renderLiveQueue() {
     sortQueueByPriority();
-    document.getElementById('liveQueueBody').innerHTML = liveQueue.map((q, i) => `
-      <tr>
-        <td><strong>${q.ticket}</strong></td><td>${q.name}</td><td>${q.kg}</td>
-        <td>${q.malax}</td><td>الخط ${q.line}</td><td>${q.age} ساعة</td><td>${q.risk}</td>
-        <td><button class="btn-sm" onclick="removeFromQueue(${i})">✔️ تم العصر</button></td>
-      </tr>
-    `).join('');
+    const stats = computeMillTotals();
+    const query = (document.getElementById('queueSearch').value || '').trim().toLowerCase();
+
+    const filtered = liveQueue.filter(q =>
+      !query ||
+      q.ticket.toLowerCase().includes(query) ||
+      q.name.toLowerCase().includes(query)
+    );
+
+    const tbody = document.getElementById('liveQueueBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="color:var(--muted); padding:18px;">لا توجد نتائج مطابقة أو الطابور فارغ حالياً.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(q => {
+      const inMalaxer = stats.ticketsInMalaxers.has(q.ticket);
+      const statusBadge = inMalaxer
+        ? '<span style="color:#92400e; font-weight:700;">🟡 في الخلاط</span>'
+        : '<span style="color:#4b5563; font-weight:600;">⏳ في الانتظار</span>';
+
+      return `
+        <tr>
+          <td><strong>${q.ticket}</strong></td>
+          <td>${q.name}</td>
+          <td>${q.kg}</td>
+          <td>${q.malax}</td>
+          <td>الخط ${q.line}</td>
+          <td>${q.age} ساعة</td>
+          <td>${q.risk}</td>
+          <td>${statusBadge}</td>
+          <td><button class="btn-sm" onclick="finishPressing('${q.ticket}')">✅ إنهاء العصر</button></td>
+        </tr>
+      `;
+    }).join('');
   }
 
   function sendWhatsApp() {
@@ -725,7 +877,6 @@
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  // Operational-only 30-Run Results (Financial columns removed)
   const fallbackSummary = [
     ['FIFO', '182.77', '17.44', '0.00%', '8.85', '27.16%', '3.84'],
     ['SPT', '175.14', '18.90', '4.17%', '8.96', '27.07%', '3.84'],
@@ -739,42 +890,4 @@
     ['SPT', '986', '93.88', '0.4283', '98.78%', '0.9988'],
     ['APPOINTMENTS', '990', '81.11', '0.1859', '98.69%', '0.9995'],
     ['HYBRID', '990', '75.14', '0.2471', '98.48%', '0.9992'],
-    ['SMART_QUALITY', '990', '83.21', '0.0872', '98.69%', '0.9989']
-  ];
-
-  function renderTable(id, rows, highlightKey) {
-    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
-      `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
-    ).join('');
-  }
-
-  async function loadCsvResults() {
-    try {
-      const r1 = await fetch('results/summary_comparison.csv');
-      if (!r1.ok) throw new Error();
-      const rows1 = (await r1.text()).trim().split('\n').slice(1).map(l => {
-        const c = l.split(',');
-        // Operational columns only: Policy, Avg_Wait_Min, Wait_CI95, Wait_Reduction_Pct, Overtime_Hrs, Acidity_Risk_Pct, Avg_Active_Lines
-        return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[8]];
-      });
-      renderTable('summaryTable', rows1, 'HYBRID');
-    } catch { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
-
-    try {
-      const r2 = await fetch('results/ml_policy_comparison.csv');
-      if (!r2.ok) throw new Error();
-      const rows2 = (await r2.text()).trim().split('\n').slice(1).map(l => {
-        const c = l.split(',');
-        return [c[0], c[1], c[2], c[3], c[4] + '%', c[5]];
-      });
-      renderTable('mlPolicyTable', rows2, 'HYBRID');
-    } catch { renderTable('mlPolicyTable', fallbackMlPolicy, 'HYBRID'); }
-  }
-
-  renderControlRoom();
-  renderLiveQueue();
-  updateTicket();
-  loadCsvResults();
-</script>
-</body>
-</html>
+    ['SMART_QUALITY', '990', '83.21', '0.0872
