@@ -33,7 +33,6 @@ def generate_arrivals(seed, shift_minutes=720, rate_multiplier=1.0, appointments
     rec_times = rng.triangular(3.0, 5.0, 8.0, size=n)
     malax_times = np.clip(rng.normal(32.0, 4.0, size=n), 22.0, 45.0)
 
-    # Realistic perishability attributes
     harvest_age_hrs = rng.choice([4.0, 12.0, 24.0, 36.0, 48.0], size=n, p=[0.25, 0.30, 0.25, 0.15, 0.05])
     containers = rng.choice(["Crate", "Burlap", "Nylon"], size=n, p=[0.25, 0.25, 0.50])
     breakdown_roll = rng.random(size=n)
@@ -81,9 +80,9 @@ def run_simulation(
     shift_minutes=720,
 ):
     """
-    Industrial 6-Stage Olive Mill DES (v2.0):
-    Policies: FIFO, SPT, APPOINTMENTS, HYBRID, SMART_QUALITY (Perishability-Aware)
-    Includes: 4 lines x 7 malaxers (600kg), Dynamic Scaling, Breakdowns/Cleaning, Overtime & JOD Financials.
+    Industrial 6-Stage Olive Mill DES (v2.1):
+    Logs real-time mill state at arrival (pending_kg, busy_malaxers, decanter_queue, down_lines)
+    for high-accuracy Surrogate ML prediction.
     """
     use_appointments = policy in ("APPOINTMENTS", "HYBRID", "SMART_QUALITY")
     use_spt = policy in ("SPT", "HYBRID")
@@ -117,13 +116,13 @@ def run_simulation(
 
     records = []
     in_system_count = [0]
+    pending_kg = [0.0]
     active_lines_log = []
 
     def choose_line():
         n_active = get_active_lines_count(in_system_count[0], max_lines, dynamic_scaling)
         active_lines_log.append((env.now, n_active))
         candidates = lines[:n_active]
-        # Reroute away from lines currently in maintenance/cleaning if healthy lines exist
         healthy = [ln for ln in candidates if not ln["in_maintenance"]]
         pool = healthy if healthy else candidates
         best = min(
@@ -135,7 +134,16 @@ def run_simulation(
     def farmer_process(row):
         yield env.timeout(row["arrival_time"])
         arr = env.now
+
+        # Snapshot exact live mill state at arrival (Zero Data Leakage)
+        q_at_arrival = in_system_count[0]
+        kg_at_arrival = pending_kg[0]
+        busy_malax_at_arrival = sum(malaxers_per_line - ln["malaxers"].level for ln in lines)
+        dec_q_at_arrival = sum(len(ln["decanter"].queue) + ln["decanter"].count for ln in lines)
+        down_lines_at_arrival = sum(1 for ln in lines if ln["in_maintenance"])
+
         in_system_count[0] += 1
+        pending_kg[0] += row["weight_kg"]
 
         # Stage 1: Weighing & Unloading
         with scales.request() as req:
@@ -162,7 +170,6 @@ def run_simulation(
         # Stage 4: Decanter / Pressing
         t4 = env.now
         if use_smart_quality:
-            # Lower priority value = served first. Prioritize older olives in Nylon sacks + light loads
             urgency = (row["harvest_age_hrs"] * row["container_mult"] * 20.0) - (row["weight_kg"] * 0.04)
             prio = -urgency
         elif use_spt:
@@ -177,12 +184,11 @@ def run_simulation(
             line["decanter_busy"] += row["decanter_service"]
             line["kg_since_clean"] += row["weight_kg"]
 
-            # Scheduled cleaning every 10,000 kg OR stochastic minor breakdown (2.5% chance)
             if enable_breakdowns:
                 if line["kg_since_clean"] >= 10000.0:
                     line["in_maintenance"] = True
                     line["kg_since_clean"] = 0.0
-                    yield env.timeout(15.0)  # 15-min mandatory cleaning
+                    yield env.timeout(15.0)
                     line["downtime_min"] += 15.0
                     line["in_maintenance"] = False
                 elif row["breakdown_roll"] < 0.025:
@@ -210,14 +216,22 @@ def run_simulation(
 
         finish_time = env.now
         in_system_count[0] -= 1
+        pending_kg[0] = max(0.0, pending_kg[0] - row["weight_kg"])
 
         total_wait = w1 + w2 + w3 + w4 + w5 + w6
-        # Realistic Fermentation/High-Acidity Risk: Effective age > 36 hrs
         effective_age_hrs = (row["harvest_age_hrs"] + (total_wait / 60.0)) * row["container_mult"]
         high_acidity_risk = effective_age_hrs > 36.0
 
         records.append({
             "farmer_id": int(row["farmer_id"]),
+            "arrival_time": arr,
+            "queue_at_arrival": q_at_arrival,
+            "pending_kg_at_arrival": kg_at_arrival,
+            "busy_malaxers_at_arrival": busy_malax_at_arrival,
+            "decanter_queue_at_arrival": dec_q_at_arrival,
+            "down_lines_at_arrival": down_lines_at_arrival,
+            "active_lines_at_arrival": active_n,
+            "malaxers_needed": m_needed,
             "assigned_line": line["id"],
             "weight_kg": row["weight_kg"],
             "harvest_age_hrs": row["harvest_age_hrs"],
@@ -230,7 +244,7 @@ def run_simulation(
             "wait_fill": w6,
             "total_wait": total_wait,
             "effective_age_hrs": effective_age_hrs,
-            "high_acidity_risk": high_acidity_risk,
+            "high_acidity_risk": int(high_acidity_risk),
             "finish_time": finish_time,
         })
 
@@ -246,11 +260,10 @@ def run_simulation(
     total_decanter_busy = sum(ln["decanter_busy"] for ln in lines)
     effective_util = min((total_decanter_busy / (avg_active_lines * total_horizon)) * 100.0, 100.0)
 
-    # JOD Financial Model (Jordanian Olive Mill Proxy)
     total_kg = res_df["weight_kg"].sum()
-    revenue_jod = total_kg * 0.06  # 0.06 JOD/kg (60 JOD/ton pressing fee)
-    normal_cost_jod = avg_active_lines * (shift_minutes / 60.0) * 18.0  # 18 JOD/line-hr
-    overtime_cost_jod = avg_active_lines * overtime_hrs * 28.0          # 28 JOD/line-hr overtime
+    revenue_jod = total_kg * 0.06
+    normal_cost_jod = avg_active_lines * (shift_minutes / 60.0) * 18.0
+    overtime_cost_jod = avg_active_lines * overtime_hrs * 28.0
     net_profit_jod = revenue_jod - normal_cost_jod - overtime_cost_jod
 
     summary = {
@@ -267,12 +280,3 @@ def run_simulation(
         "net_profit_jod": net_profit_jod,
     }
     return summary, res_df
-
-
-if __name__ == "__main__":
-    for pol in ["FIFO", "SPT", "APPOINTMENTS", "HYBRID", "SMART_QUALITY"]:
-        s, _ = run_simulation(seed=300, policy=pol)
-        print(
-            f"{pol:13s} | Wait: {s['avg_wait_min']:6.2f}m | OT: {s['overtime_hours']:4.2f}h | "
-            f"AcidityRisk: {s['real_acidity_risk_pct']:5.1f}% | Profit: {s['net_profit_jod']:7.1f} JOD"
-        )

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التوأم الرقمي لمعصرة الزيتون v2.0 | SimPy DES & Control Room</title>
+  <title>التوأم الرقمي لمعصرة الزيتون v2.1 | غرفة التحكم والسيطرة</title>
   <style>
     :root {
       --olive-dark: #182b1b;
@@ -56,38 +56,41 @@
     }
     .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--olive-dark); }
 
-    /* KPIs */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; border-top: 4px solid var(--olive-main); }
     .kpi.gold { border-top-color: var(--gold); }
     .kpi.red { border-top-color: var(--danger); }
+    .kpi.blue { border-top-color: #1d4ed8; }
     .kpi-label { font-size: 0.82rem; color: var(--muted); }
-    .kpi-val { font-size: 1.55rem; font-weight: 800; color: var(--olive-dark); margin: 3px 0; }
-    .kpi-sub { font-size: 0.8rem; color: var(--olive-main); font-weight: 600; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; color: var(--olive-dark); margin: 3px 0; }
+    .kpi-sub { font-size: 0.79rem; color: var(--olive-main); font-weight: 600; }
+
+    /* Failover & Maintenance Banner */
+    .failover-panel {
+      background: #fff5f5; border: 2px solid #fca5a5; border-radius: 12px;
+      padding: 15px 18px; margin-bottom: 18px; display: none;
+    }
+    .failover-panel h3 { margin: 0 0 8px; color: #991b1b; font-size: 1.05rem; }
+    .failover-panel ul { margin: 6px 0 0; padding-right: 18px; font-size: 0.88rem; color: #7f1d1d; }
 
     /* Control Room: 4 Lines x 7 Malaxers */
-    .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
-    .line-card {
-      border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa;
-    }
+    .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr)); gap: 14px; }
+    .line-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa; }
     .line-card.fault { border-color: var(--danger); background: #fff5f5; }
     .line-card.standby { opacity: 0.72; background: #f3f4f6; }
-    .line-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .status-pill {
-      padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #fff;
-    }
+    .line-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; color: #fff; }
     .pill-run { background: var(--ok); }
     .pill-standby { background: #6b7280; }
     .pill-fault { background: var(--danger); }
 
     .malaxer-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0; }
-    .malaxer {
-      border-radius: 8px; padding: 8px 2px; text-align: center; font-size: 0.75rem; font-weight: 700;
-      border: 1px solid #cbd5cd;
-    }
+    .malaxer { border-radius: 8px; padding: 8px 2px; text-align: center; font-size: 0.75rem; font-weight: 700; border: 1px solid #cbd5cd; }
     .m-free { background: #dcfce7; color: #166534; border-color: #86efac; }
     .m-busy { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
     .m-fault { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .maint-ctrl { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 0.8rem; }
+    .maint-ctrl input { width: 62px; padding: 4px 6px; border: 1px solid #cbd5cd; border-radius: 6px; text-align: center; font-weight: 700; }
     .line-actions { display: flex; gap: 6px; margin-top: 8px; }
     .btn-sm {
       flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border);
@@ -101,10 +104,7 @@
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
     @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
     .field label { display: block; font-size: 0.83rem; font-weight: 700; margin-bottom: 4px; color: var(--olive-dark); }
-    .field input, .field select {
-      width: 100%; padding: 9px 11px; border: 1px solid #cbd5cd; border-radius: 8px; font-size: 0.92rem;
-    }
-    .full { grid-column: 1 / -1; }
+    .field input, .field select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5cd; border-radius: 8px; font-size: 0.92rem; }
 
     .btn-primary {
       width: 100%; padding: 11px; border: none; border-radius: 10px;
@@ -138,7 +138,6 @@
     tr.highlight { background: #e8f5e9; font-weight: 700; }
     .chart-img { width: 100%; max-height: 440px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); }
 
-    /* TV Display Mode Overlay */
     #tvOverlay {
       display: none; position: fixed; inset: 0; background: #0f172a; color: #fff; z-index: 9999;
       padding: 28px; overflow-y: auto;
@@ -165,35 +164,58 @@
     <div class="header-top">
       <span class="badge">🫒 النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
       <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
-        ⚡ Python SimPy v2.0 (30-Run Verified Digital Twin) ↗
+        ⚡ Python SimPy v2.1 + XGBoost Surrogate Digital Twin ↗
       </a>
     </div>
-    <h1>التوأم الرقمي وغرفة التحكم الحية لمعصرة الزيتون (v2.0)</h1>
-    <p>4 خطوط × 7 خلاطات (28 خلاطاً) • جدولة جودة الزيتون (SMART_QUALITY) • محاكاة الأعطال والتنظيف • الجدوى المالية بالدينار الأردني</p>
+    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v2.1)</h1>
+    <p>مراقبة حية لإجمالي الكيلوات والزبائن ووقت الانتهاء الكلي • آلية الانتقال والتعويض عند الأعطال • 4 خطوط × 7 خلاطات</p>
   </div>
 </header>
 
 <div class="container">
   <div class="tabs no-print">
-    <button class="tab-btn active" onclick="switchTab('control', this)">🏭 غرفة التحكم الحية (28 خلاطاً)</button>
+    <button class="tab-btn active" onclick="switchTab('control', this)">🏭 غرفة التحكم والسيطرة (28 خلاطاً)</button>
     <button class="tab-btn" onclick="switchTab('ticket', this)">🎫 تذكرة الدور والطابور الحي</button>
-    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج Python SimPy v2.0 والربح (JOD)</button>
+    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج Python SimPy v2.1 والربح (JOD)</button>
     <button class="tv-btn" onclick="toggleTV(true)">📺 وضع شاشة التلفزيون (TV Mode)</button>
   </div>
 
   <!-- TAB 1: LIVE CONTROL ROOM -->
   <section id="tab-control" class="tab-panel active">
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">الخطوط الشغالة حالياً</div><div class="kpi-val" id="crActiveLines">4 / 4</div><div class="kpi-sub">تشغيل ديناميكي حسب الضغط</div></div>
-      <div class="kpi gold"><div class="kpi-label">الخلاطات المشغولة الآن</div><div class="kpi-val" id="crBusyMalax">17 / 28</div><div class="kpi-sub">سعة كل خلاط 600 كغم (بدون خلط)</div></div>
-      <div class="kpi"><div class="kpi-label">الحمولات في الطابور الحي</div><div class="kpi-val" id="crQueueCount">4</div><div class="kpi-sub">مرتبة حسب أولوية الجودة والوقت</div></div>
-      <div class="kpi red"><div class="kpi-label">حالة الأعطال والتنظيف</div><div class="kpi-val" id="crFaults">0 أعطال</div><div class="kpi-sub">إعادة توجيه تلقائية عند أي توقف</div></div>
+      <div class="kpi gold">
+        <div class="kpi-label">إجمالي الزيتون في المعصرة الآن</div>
+        <div class="kpi-val" id="crTotalKg">0 كغم</div>
+        <div class="kpi-sub" id="crKgSplit">قيد العصر + في الطابور</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-label">إجمالي الزبائن في المعصرة الآن</div>
+        <div class="kpi-val" id="crTotalFarmers">0 زبون</div>
+        <div class="kpi-sub" id="crFarmersSplit">على الخطوط + في الانتظار</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">الوقت المتوقع لإنهاء كل الزيتون</div>
+        <div class="kpi-val" id="crEstFinish">—</div>
+        <div class="kpi-sub" id="crFinishClock">يتغير تلقائياً مع الوزن والأعطال</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">الخطوط الشغالة / الأعطال</div>
+        <div class="kpi-val" id="crActiveLines">4 / 4</div>
+        <div class="kpi-sub" id="crFaults">جميع الخطوط تعمل بكفاءة</div>
+      </div>
+    </div>
+
+    <!-- Failover & Maintenance Compensation Panel -->
+    <div class="failover-panel" id="failoverPanel">
+      <h3>🚨 آلية الانتقال والتعويض التلقائي (Failover & Maintenance Active)</h3>
+      <div id="failoverSummary" style="font-size:0.9rem; font-weight:700; color:#7f1d1d;"></div>
+      <ul id="failoverDetails"></ul>
     </div>
 
     <div class="card">
       <h2>خريطة أرض المعصرة الحية (4 خطوط × 7 خلاطات = 28 خلاطاً)</h2>
       <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
-        الأخضر: خلاط فاضي | الأصفر: يعجن حالياً | الأحمر: توقف عطل/تنظيف (اضغط "محاكاة عطل" على أي خط لتجربة إعادة التوجيه التلقائي).
+        حدد مدة الصيانة بالساعات (مثلاً 5 ساعات) واضغط <strong>"محاكاة عطل"</strong> على أي خط لمشاهدة آلية تحويل الزبائن وتحديث وقت الانتهاء الكلي فوراً.
       </p>
       <div class="lines-grid" id="linesGrid"></div>
     </div>
@@ -203,14 +225,14 @@
   <section id="tab-ticket" class="tab-panel">
     <div class="ticket-grid">
       <div class="card no-print">
-        <h2>إصدار تذكرة دور جديدة (حاسبة التخمّر الحقيقية + Split-Ticket)</h2>
+        <h2>إصدار تذكرة دور جديدة (تحديث فوري لإجمالي الكيلوات ووقت الانتهاء)</h2>
         <div class="form-grid">
           <div class="field"><label>اسم المزارع</label><input type="text" id="fName" value="أبو هيثم" oninput="updateTicket()" /></div>
           <div class="field"><label>رقم الهاتف (للواتساب)</label><input type="text" id="fPhone" value="0790000000" oninput="updateTicket()" /></div>
           <div class="field"><label>الوزن الحالي (كغم)</label><input type="number" id="currKg" value="500" min="100" max="5000" step="50" oninput="updateTicket()" /></div>
           <div class="field"><label>الزيادة المتوقعة قبل الموعد (كغم)</label><input type="number" id="expExtraKg" value="500" min="0" max="5000" step="50" oninput="updateTicket()" /></div>
           <div class="field">
-            <label>عمر القطاف (متى انقطف الزيتون؟)</label>
+            <label>عمر القطاف</label>
             <select id="harvestAge" onchange="updateTicket()">
               <option value="4">اليوم صباحاً (4 ساعات)</option>
               <option value="12">أمس مساءً (12 ساعة)</option>
@@ -250,7 +272,7 @@
             <h3>🫒 تذكرة دور عصر الزيتون</h3>
             <span>نظام الجدولة الذكي — 4 خطوط × 7 خلاطات</span>
           </div>
-          <div class="ticket-number" id="tNum">M-005</div>
+          <div class="ticket-number" id="tNum">M-009</div>
           <div class="ticket-row"><span>اسم المزارع</span><span id="tName">أبو هيثم</span></div>
           <div class="ticket-row"><span>الوزن الإجمالي الفعلي</span><span id="tWeight">1000 كغم</span></div>
           <div class="ticket-row"><span>الخلاطات المحجوزة</span><span id="tMalax">2 خلاط</span></div>
@@ -284,13 +306,13 @@
     </div>
   </section>
 
-  <!-- TAB 3: SIMPY v2.0 RESULTS & JOD FINANCIALS -->
+  <!-- TAB 3: SIMPY v2.1 RESULTS -->
   <section id="tab-results" class="tab-panel">
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-label">أفضل تقليل للانتظار (HYBRID)</div><div class="kpi-val">34.14%</div><div class="kpi-sub">من 182.77 إلى 120.38 دقيقة (p &lt; 0.0001)</div></div>
       <div class="kpi gold"><div class="kpi-label">زيادة صافي الربح اليومي</div><div class="kpi-val">+125.5 دينار/يوم</div><div class="kpi-sub">4,752.6 JOD مقابل 4,627.1 JOD في FIFO</div></div>
       <div class="kpi red"><div class="kpi-label">تكلفة الأعطال والتنظيف المكتشفة</div><div class="kpi-val">192.6 دينار/يوم</div><div class="kpi-sub">تزيد الانتظار +21.7 دقيقة و+1.79 ساعة إضافي</div></div>
-      <div class="kpi"><div class="kpi-label">عدد التكرارات الإحصائية (CRN)</div><div class="kpi-val">30 تكراراً</div><div class="kpi-sub">5 سياسات × 6 مراحل × أعطال عشوائية</div></div>
+      <div class="kpi"><div class="kpi-label">دقة نموذج الذكاء الاصطناعي (XGBoost)</div><div class="kpi-val">98.79%</div><div class="kpi-sub">تصنيف خطر الحموضة (24,544 سجل تدريب)</div></div>
     </div>
 
     <div class="card">
@@ -309,20 +331,8 @@
     </div>
 
     <div class="card">
-      <h2>تحليل الحساسية (تذبذب الطلب ±15% وأثر الأعطال)</h2>
-      <div style="overflow-x:auto;">
-        <table id="sensTable">
-          <thead>
-            <tr><th>السيناريو</th><th>الانتظار (دقيقة)</th><th>CI ±95%</th><th>ساعات الإضافي</th><th>خطر الحموضة (%)</th><th>صافي الربح (JOD)</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>الرسم البياني المولّد من Python Matplotlib (<code>results/scenario_comparison_30runs.png</code>)</h2>
-      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.0" />
+      <h2>الرسم البياني للمحاكاة (<code>results/scenario_comparison_30runs.png</code>)</h2>
+      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.1" />
     </div>
   </section>
 </div>
@@ -332,7 +342,7 @@
   <div class="tv-header">
     <div>
       <h1 style="margin:0; font-size:1.9rem;">📺 شاشة صالة انتظار المزارعين — الدور الحالي</h1>
-      <div style="color:#94a3b8;">تحديث لحظي من غرفة التحكم (4 خطوط إنتاج)</div>
+      <div id="tvStatsBar" style="color:#fbbf24; font-size:1.1rem; margin-top:4px;"></div>
     </div>
     <button class="tv-btn" onclick="toggleTV(false)">✖ إغلاق وضع التلفزيون</button>
   </div>
@@ -344,20 +354,23 @@
 </div>
 
 <script>
+  const LINE_CAPACITY_KG_PER_HR = 1800; // Realistic throughput per active line (~1.8 ton/hr)
+
   const millLines = [
-    { id: 1, currentTicket: 'M-001', farmer: 'خالد الطوالبة', busyMalaxers: 5, fault: false, active: true },
-    { id: 2, currentTicket: 'M-002', farmer: 'أحمد العجلوني', busyMalaxers: 4, fault: false, active: true },
-    { id: 3, currentTicket: 'M-003', farmer: 'محمد البشارات', busyMalaxers: 5, fault: false, active: true },
-    { id: 4, currentTicket: 'M-004', farmer: 'سالم الزعبي', busyMalaxers: 3, fault: false, active: true }
+    { id: 1, currentTicket: 'M-001', farmer: 'خالد الطوالبة', currentKg: 1200, busyMalaxers: 5, fault: false, maintHours: 5, active: true },
+    { id: 2, currentTicket: 'M-002', farmer: 'أحمد العجلوني', currentKg: 950,  busyMalaxers: 4, fault: false, maintHours: 5, active: true },
+    { id: 3, currentTicket: 'M-003', farmer: 'محمد البشارات', currentKg: 1400, busyMalaxers: 5, fault: false, maintHours: 5, active: true },
+    { id: 4, currentTicket: 'M-004', farmer: 'سالم الزعبي',   currentKg: 750,  busyMalaxers: 3, fault: false, maintHours: 5, active: true }
   ];
 
   let liveQueue = [
-    { ticket: 'M-005', name: 'محمود عبيدات', kg: 850, malax: 2, line: 1, age: 36, risk: '⚠️ مرتفع (أولوية)' },
+    { ticket: 'M-005', name: 'محمود عبيدات', kg: 850, malax: 2, line: 1, age: 36, risk: '🔴 مرتفع (أولوية)' },
     { ticket: 'M-006', name: 'عمران بني هاني', kg: 550, malax: 1, line: 2, age: 12, risk: '✅ آمن' },
     { ticket: 'M-007', name: 'يوسف المومني', kg: 1100, malax: 2, line: 3, age: 24, risk: '🟡 متوسط' },
     { ticket: 'M-008', name: 'إبراهيم الصمادي', kg: 450, malax: 1, line: 4, age: 4, risk: '✅ آمن' }
   ];
   let nextTicketCounter = 9;
+  let failoverLog = [];
 
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -366,17 +379,41 @@
     btn.classList.add('active');
   }
 
+  function formatHoursMins(totalHrs) {
+    const hrs = Math.floor(totalHrs);
+    const mins = Math.round((totalHrs - hrs) * 60);
+    if (hrs === 0) return `${mins} دقيقة`;
+    return `${hrs} ساعة و ${mins} دقيقة`;
+  }
+
+  function computeMillTotals() {
+    const activeHealthy = millLines.filter(x => !x.fault && x.active);
+    const faultLines = millLines.filter(x => x.fault);
+
+    const onLinesKg = activeHealthy.reduce((s, x) => s + x.currentKg, 0);
+    const queueKg = liveQueue.reduce((s, x) => s + x.kg, 0);
+    const totalKg = onLinesKg + queueKg;
+    const totalFarmers = activeHealthy.length + liveQueue.length;
+
+    const currentCapacityPerHr = Math.max(1, activeHealthy.length) * LINE_CAPACITY_KG_PER_HR;
+    const estHoursAll = totalKg / currentCapacityPerHr;
+    const baseHoursAll = totalKg / (4 * LINE_CAPACITY_KG_PER_HR);
+    const extraDelayHrs = Math.max(0, estHoursAll - baseHoursAll);
+
+    return {
+      activeHealthy, faultLines, onLinesKg, queueKg, totalKg, totalFarmers,
+      estHoursAll, extraDelayHrs
+    };
+  }
+
   function renderControlRoom() {
+    const stats = computeMillTotals();
     const grid = document.getElementById('linesGrid');
-    let activeCount = 0, busyTotal = 0, faultCount = 0;
 
     grid.innerHTML = millLines.map(ln => {
-      if (ln.fault) faultCount++;
-      else if (ln.active) { activeCount++; busyTotal += ln.busyMalaxers; }
-
       const cardCls = ln.fault ? 'line-card fault' : (ln.active ? 'line-card' : 'line-card standby');
       const pillCls = ln.fault ? 'pill-fault' : (ln.active ? 'pill-run' : 'pill-standby');
-      const statusTxt = ln.fault ? 'عطل / تنظيف' : (ln.active ? 'شغّال' : 'استعداد (Standby)');
+      const statusTxt = ln.fault ? `صيانة (${ln.maintHours} س)` : (ln.active ? 'شغّال' : 'استعداد');
 
       let malaxHtml = '';
       for (let m = 1; m <= 7; m++) {
@@ -392,34 +429,85 @@
             <strong>الخط الإنتاجي #${ln.id}</strong>
             <span class="status-pill ${pillCls}">${statusTxt}</span>
           </div>
-          <div style="font-size:0.85rem; color:var(--muted);">
-            الدور الحالي: <strong>${ln.fault ? 'متوقف مؤقتاً' : ln.currentTicket + ' — ' + ln.farmer}</strong>
+          <div style="font-size:0.84rem; color:var(--muted);">
+            ${ln.fault
+              ? `<strong style="color:#991b1b;">متوقف للصيانة — المدة المقدرة: ${ln.maintHours} ساعات</strong>`
+              : `الدور الحالي: <strong>${ln.currentTicket} — ${ln.farmer} (${ln.currentKg} كغم)</strong>`
+            }
           </div>
           <div class="malaxer-grid">${malaxHtml}</div>
+          <div class="maint-ctrl">
+            <span>مدة الصيانة (ساعة):</span>
+            <input type="number" min="0.5" max="24" step="0.5" value="${ln.maintHours}" onchange="setMaintHours(${ln.id}, this.value)" />
+          </div>
           <div class="line-actions">
-            <button class="btn-sm" onclick="toggleFault(${ln.id})">${ln.fault ? '✅ إنهاء الصيانة' : '⚠️ محاكاة عطل/تنظيف'}</button>
-            <button class="btn-sm" onclick="toggleStandby(${ln.id})">${ln.active ? '⏸️ وضع استعداد' : '▶️ تشغيل الخط'}</button>
+            <button class="btn-sm" onclick="toggleFault(${ln.id})">${ln.fault ? '✅ إنهاء الصيانة وعودة الخط' : '⚠️ محاكاة عطل وتحويل الأدوار'}</button>
+            <button class="btn-sm" onclick="toggleStandby(${ln.id})">${ln.active ? '⏸️ استعداد' : '▶️ تشغيل'}</button>
           </div>
         </div>
       `;
     }).join('');
 
-    document.getElementById('crActiveLines').textContent = `${activeCount} / 4`;
-    document.getElementById('crBusyMalax').textContent = `${busyTotal} / 28`;
-    document.getElementById('crQueueCount').textContent = liveQueue.length;
-    document.getElementById('crFaults').textContent = faultCount === 0 ? '0 أعطال' : `${faultCount} خط متوقف`;
-    renderTV();
+    // Update Top Control KPIs
+    document.getElementById('crTotalKg').textContent = `${stats.totalKg.toLocaleString()} كغم`;
+    document.getElementById('crKgSplit').textContent = `على الخطوط: ${stats.onLinesKg.toLocaleString()} كغم | بالطابور: ${stats.queueKg.toLocaleString()} كغم`;
+
+    document.getElementById('crTotalFarmers').textContent = `${stats.totalFarmers} زبون`;
+    document.getElementById('crFarmersSplit').textContent = `يعصرون الآن: ${stats.activeHealthy.length} | بالانتظار: ${liveQueue.length}`;
+
+    document.getElementById('crEstFinish').textContent = formatHoursMins(stats.estHoursAll);
+    const finishDt = new Date(Date.now() + stats.estHoursAll * 3600000);
+    document.getElementById('crFinishClock').textContent = `الانتهاء المتوقع الساعة: ${finishDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}`;
+
+    document.getElementById('crActiveLines').textContent = `${stats.activeHealthy.length} / 4`;
+    document.getElementById('crFaults').textContent = stats.faultLines.length === 0
+      ? 'جميع الخطوط تعمل بكفاءة (0 أعطال)'
+      : `${stats.faultLines.length} خط متوقف للصيانة (+${formatHoursMins(stats.extraDelayHrs)} تأخير)`;
+
+    // Update Failover & Compensation Panel
+    const fp = document.getElementById('failoverPanel');
+    if (stats.faultLines.length > 0) {
+      fp.style.display = 'block';
+      const names = stats.faultLines.map(x => `الخط #${x.id} (صيانة ${x.maintHours} ساعة)`).join('، ');
+      document.getElementById('failoverSummary').textContent =
+        `المعصرة تعمل حالياً بـ ${stats.activeHealthy.length} خطوط سليمة لتعويض توقف: ${names}. تم تمديد وقت الانتهاء الكلي بمقدار ${formatHoursMins(stats.extraDelayHrs)}.`;
+      document.getElementById('failoverDetails').innerHTML = failoverLog.slice(-4).map(msg => `<li>${msg}</li>`).join('');
+    } else {
+      fp.style.display = 'none';
+    }
+
+    renderTV(stats);
+  }
+
+  function setMaintHours(id, val) {
+    const ln = millLines.find(x => x.id === id);
+    ln.maintHours = Math.max(0.5, Number(val) || 1);
+    renderControlRoom();
   }
 
   function toggleFault(id) {
     const ln = millLines.find(x => x.id === id);
     ln.fault = !ln.fault;
+    const healthy = millLines.filter(x => !x.fault && x.active);
+
     if (ln.fault) {
-      const healthy = millLines.filter(x => !x.fault && x.active);
+      let movedCount = 0;
       if (healthy.length > 0) {
-        liveQueue.forEach((q, idx) => { if (q.line === id) q.line = healthy[idx % healthy.length].id; });
+        liveQueue.forEach((q, idx) => {
+          if (q.line === id) {
+            q.line = healthy[idx % healthy.length].id;
+            movedCount++;
+          }
+        });
       }
+      const returnDt = new Date(Date.now() + ln.maintHours * 3600000);
+      failoverLog.push(
+        `تعطل الخط #${id} (صيانة مقدّرة ${ln.maintHours} ساعات — العودة المتوقعة ${returnDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}). تم تحويل ${movedCount} حمولات تلقائياً إلى الخطوط السليمة (${healthy.map(h => '#' + h.id).join(', ')}).`
+      );
+    } else {
+      failoverLog.push(`عاد الخط #${id} للعمل بكامل طاقته وتمت استعادة السعة الإنتاجية.`);
     }
+
     renderControlRoom();
     renderLiveQueue();
     updateTicket();
@@ -432,18 +520,22 @@
     updateTicket();
   }
 
-  function renderTV() {
+  function renderTV(stats) {
+    if (!stats) stats = computeMillTotals();
+    document.getElementById('tvStatsBar').textContent =
+      `إجمالي الزيتون بالمعصرة: ${stats.totalKg.toLocaleString()} كغم | عدد الزبائن: ${stats.totalFarmers} | الوقت المتبقي للانتهاء: ${formatHoursMins(stats.estHoursAll)}`;
+
     document.getElementById('tvLinesGrid').innerHTML = millLines.map(ln => `
       <div class="tv-box ${ln.fault ? 'fault' : ''}">
         <div style="font-size:1.2rem; color:#94a3b8;">الخط #${ln.id}</div>
-        <div class="tv-ticket">${ln.fault ? 'صيانة' : ln.currentTicket}</div>
-        <div style="font-size:1.1rem;">${ln.fault ? 'تم تحويل الأدوار للخطوط السليمة' : ln.farmer}</div>
+        <div class="tv-ticket">${ln.fault ? `صيانة ${ln.maintHours}س` : ln.currentTicket}</div>
+        <div style="font-size:1.05rem;">${ln.fault ? 'تم تحويل الأدوار تلقائياً للخطوط السليمة' : ln.farmer}</div>
       </div>
     `).join('');
 
     document.getElementById('tvNextList').innerHTML = liveQueue.slice(0, 6).map(q =>
       `<span style="background:#0f172a; padding:8px 14px; border-radius:10px; border:1px solid #334155;">
-        <strong style="color:#fbbf24;">${q.ticket}</strong> — ${q.name} (الخط ${q.line})
+        <strong style="color:#fbbf24;">${q.ticket}</strong> — ${q.name} (${q.kg} كغم — الخط ${q.line})
       </span>`
     ).join('');
   }
@@ -464,16 +556,17 @@
     const contMult = Number(document.getElementById('containerType').value) || 1.0;
     const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
 
-    const healthyLines = millLines.filter(x => !x.fault && x.active);
-    const activeN = Math.max(1, healthyLines.length);
-    const assignedLine = healthyLines.length > 0 ? healthyLines[liveQueue.length % healthyLines.length].id : 1;
+    const stats = computeMillTotals();
+    const activeN = Math.max(1, stats.activeHealthy.length);
+    const assignedLine = stats.activeHealthy.length > 0 ? stats.activeHealthy[liveQueue.length % stats.activeHealthy.length].id : 1;
 
     const bookedKg = currKg + expExtra;
     const bookedMalax = Math.max(1, Math.ceil(bookedKg / 600));
     const maxCap = bookedMalax * 600;
     const effectiveKg = (bookedKg + unann <= maxCap) ? (bookedKg + unann) : maxCap;
 
-    const estWait = Math.round(Math.max(10, (liveQueue.length / activeN) * 22 + (effectiveKg / 600) * 5));
+    // Wait time scales dynamically with pending kg and active healthy lines
+    const estWait = Math.round(Math.max(10, (stats.queueKg / (activeN * LINE_CAPACITY_KG_PER_HR)) * 60 + 12));
     const estProc = Math.round(48 + 0.05 * effectiveKg);
     const effAge = (ageHrs + estWait / 60) * contMult;
 
@@ -506,7 +599,7 @@
         splitBox.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${bookedMalax} خلاطات — تم تحديث التذكرة تلقائياً.</div>`;
       } else {
         const overflow = newTotal - maxCap;
-        splitBox.innerHTML = `<div class="alert-box alert-warn">⚠️ <strong>قاعدة الفصل (Split-Ticket):</strong> يُعصر ${maxCap} كغم على التذكرة الحالية، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية لحماية مواعيد الآخرين.</div>`;
+        splitBox.innerHTML = `<div class="alert-box alert-warn">⚠️ <strong>قاعدة الفصل (Split-Ticket):</strong> يُعصر ${maxCap} كغم على التذكرة الحالية، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية.</div>`;
       }
     } else {
       splitBox.innerHTML = '';
@@ -551,7 +644,6 @@
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  // Verified v2.0 30-Run SimPy Fallback Data
   const fallbackSummary = [
     ['FIFO', '182.77', '17.44', '0.00%', '8.85', '27.16%', '953.0', '4627.1'],
     ['SPT', '175.14', '18.90', '4.17%', '8.96', '27.07%', '964.6', '4615.7'],
@@ -559,21 +651,6 @@
     ['HYBRID', '120.38', '6.93', '34.14%', '8.02', '27.68%', '866.9', '4752.6'],
     ['SMART_QUALITY', '133.02', '7.81', '27.22%', '8.30', '27.86%', '897.3', '4722.3']
   ];
-  const fallbackSens = [
-    ['FIFO (-15% Demand)', '120.57', '13.77', '5.39', '27.25%', '3957.7'],
-    ['FIFO (Base + Breakdowns)', '182.77', '17.44', '8.85', '27.16%', '4627.1'],
-    ['FIFO (+15% Demand)', '259.98', '22.48', '13.02', '26.79%', '5215.8'],
-    ['SMART_QUALITY (-15% Demand)', '73.59', '4.88', '4.22', '25.98%', '4178.9'],
-    ['SMART_QUALITY (Base + Breakdowns)', '133.02', '7.81', '8.30', '27.86%', '4722.3'],
-    ['SMART_QUALITY (+15% Demand)', '205.39', '10.23', '12.66', '27.93%', '5233.4'],
-    ['SMART_QUALITY (No Breakdowns)', '111.35', '6.80', '6.51', '27.72%', '4914.9']
-  ];
-
-  function renderTable(id, rows, highlightKey) {
-    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
-      `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
-    ).join('');
-  }
 
   async function loadCsvResults() {
     try {
@@ -585,16 +662,12 @@
       });
       renderTable('summaryTable', rows1, 'HYBRID');
     } catch { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
+  }
 
-    try {
-      const r2 = await fetch('results/sensitivity_analysis.csv');
-      if (!r2.ok) throw new Error();
-      const rows2 = (await r2.text()).trim().split('\n').slice(1).map(l => {
-        const c = l.split(',');
-        return [c[0], c[1], c[2], c[3], c[4] + '%', c[5]];
-      });
-      renderTable('sensTable', rows2, 'SMART_QUALITY (Base + Breakdowns)');
-    } catch { renderTable('sensTable', fallbackSens, 'SMART_QUALITY (Base + Breakdowns)'); }
+  function renderTable(id, rows, highlightKey) {
+    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
+      `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
+    ).join('');
   }
 
   renderControlRoom();

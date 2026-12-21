@@ -19,6 +19,7 @@ def ci_95(series):
 
 all_runs = []
 stage_waits = []
+training_dfs = []
 
 for policy in POLICIES:
     for s in SEEDS:
@@ -27,6 +28,10 @@ for policy in POLICIES:
             rate_multiplier=1.0, dynamic_scaling=True, enable_breakdowns=True
         )
         all_runs.append(summary)
+
+        res_df["policy"] = policy
+        res_df["seed"] = s
+        training_dfs.append(res_df)
 
         if policy in ("FIFO", "SMART_QUALITY"):
             stage_waits.append({
@@ -38,6 +43,11 @@ for policy in POLICIES:
                 "5. Separator": res_df["wait_sep"].mean(),
                 "6. Filling": res_df["wait_fill"].mean(),
             })
+
+# Save full ML training dataset (~25,000 rows)
+df_train = pd.concat(training_dfs, ignore_index=True)
+df_train.to_csv("results/mill_training_dataset.csv", index=False)
+print(f"Saved ML training dataset: results/mill_training_dataset.csv ({len(df_train):,} rows)")
 
 df_runs = pd.DataFrame(all_runs)
 df_runs.to_csv("results/replications_30_runs.csv", index=False)
@@ -110,7 +120,7 @@ df_sens.to_csv("results/sensitivity_analysis.csv", index=False)
 print("\n=== Sensitivity Analysis (30 Replications) ===")
 print(df_sens.to_string(index=False))
 
-# High-Resolution 3-Panel Chart
+# High-Resolution Chart
 fig, axes = plt.subplots(1, 2, figsize=(13.5, 5), dpi=300)
 colors = ["#1b365d", "#2a7b88", "#d9822b", "#2e7d32", "#7b1fa2"]
 
