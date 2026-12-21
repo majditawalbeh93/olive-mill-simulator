@@ -1,0 +1,8 @@
+Scenario,Avg_Wait_Min,Wait_CI95,Press_Util_Pct
+FIFO (-15% Demand),42.5,8.01,80.63
+FIFO (Base),75.69,13.47,87.6
+FIFO (+15% Demand),117.5,17.64,91.35
+HYBRID (-15% Demand),3.52,0.38,83.96
+HYBRID (Base),17.68,1.84,94.26
+HYBRID (+15% Demand),55.2,3.16,95.94
+FIFO (3 Lines Hardware),29.53,7.19,63.84
