@@ -3,155 +3,155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام محاكاة وإدارة طوابير معصرة الزيتون | 6 مراحل (SimPy DES)</title>
+  <title>التوأم الرقمي لمعصرة الزيتون v2.0 | SimPy DES & Control Room</title>
   <style>
     :root {
-      --olive-dark: #1f3322;
-      --olive-main: #2e5232;
-      --olive-light: #e9f2ea;
+      --olive-dark: #182b1b;
+      --olive-main: #2a4d2f;
+      --olive-light: #e8f2e9;
       --gold: #c89d3c;
-      --bg: #f6f7f4;
+      --bg: #f4f6f3;
       --card: #ffffff;
-      --text: #1e241f;
-      --muted: #5c665e;
-      --border: #dfe5df;
-      --danger: #b42318;
-      --warn-bg: #fff8e6;
-      --warn-border: #e6b84c;
+      --text: #1c241d;
+      --muted: #5a665c;
+      --border: #dce3dc;
+      --ok: #1e7e34;
+      --warn: #d97706;
+      --danger: #c81e1e;
     }
 
     * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
 
     header {
       background: linear-gradient(135deg, var(--olive-dark), var(--olive-main));
-      color: #fff;
-      padding: 28px 20px;
-      border-bottom: 4px solid var(--gold);
+      color: #fff; padding: 22px 18px; border-bottom: 4px solid var(--gold);
     }
-    .container { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
-    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .badge {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 6px;
       background: rgba(255,255,255,0.12); border: 1px solid rgba(200,157,60,0.6);
-      color: #f7e7be; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; text-decoration: none;
+      color: #f9e8be; padding: 5px 13px; border-radius: 999px; font-size: 0.83rem; text-decoration: none;
     }
-    .badge:hover { background: rgba(255,255,255,0.2); }
-    header h1 { margin: 8px 0 6px; font-size: 1.75rem; }
-    header p { margin: 0; color: #dbe6dc; font-size: 0.98rem; }
+    header h1 { margin: 8px 0 4px; font-size: 1.65rem; }
+    header p { margin: 0; color: #d6e4d8; font-size: 0.93rem; }
 
-    .tabs {
-      display: flex; gap: 10px; margin: 22px 0 18px; flex-wrap: wrap;
-    }
+    .tabs { display: flex; gap: 8px; margin: 18px 0; flex-wrap: wrap; align-items: center; }
     .tab-btn {
-      padding: 11px 20px; border: 1px solid var(--border); background: var(--card);
-      color: var(--olive-dark); border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.95rem;
-      transition: all 0.2s;
+      padding: 10px 18px; border: 1px solid var(--border); background: var(--card);
+      color: var(--olive-dark); border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.92rem;
     }
-    .tab-btn.active {
-      background: var(--olive-main); color: #fff; border-color: var(--olive-main);
-      box-shadow: 0 4px 12px rgba(46,82,50,0.2);
+    .tab-btn.active { background: var(--olive-main); color: #fff; border-color: var(--olive-main); }
+    .tv-btn {
+      margin-right: auto; background: #111827; color: #fbbf24; border: 1px solid #fbbf24;
+      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.9rem;
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px; margin-bottom: 22px;
-    }
-    .kpi {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; border-top: 4px solid var(--olive-main);
-    }
-    .kpi.gold { border-top-color: var(--gold); }
-    .kpi-label { font-size: 0.85rem; color: var(--muted); }
-    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--olive-dark); margin: 4px 0; }
-    .kpi-sub { font-size: 0.82rem; color: var(--olive-main); font-weight: 600; }
-
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      padding: 18px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
     }
-    .card h2 { margin: 0 0 14px; font-size: 1.2rem; color: var(--olive-dark); }
+    .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--olive-dark); }
 
-    /* 6-Stage Flow */
-    .stages {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
-    }
-    .stage-box {
-      background: var(--olive-light); border: 1px solid #cde0cf; border-radius: 10px;
-      padding: 12px; text-align: center; position: relative;
-    }
-    .stage-num {
-      display: inline-block; width: 26px; height: 26px; line-height: 26px;
-      background: var(--olive-main); color: #fff; border-radius: 50%; font-weight: 700; font-size: 0.82rem;
-    }
-    .stage-box h4 { margin: 6px 0 4px; font-size: 0.95rem; color: var(--olive-dark); }
-    .stage-box p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; border-top: 4px solid var(--olive-main); }
+    .kpi.gold { border-top-color: var(--gold); }
+    .kpi.red { border-top-color: var(--danger); }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; color: var(--olive-dark); margin: 3px 0; }
+    .kpi-sub { font-size: 0.8rem; color: var(--olive-main); font-weight: 600; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: center; }
-    th { background: var(--olive-light); color: var(--olive-dark); font-weight: 700; }
-    tr.highlight { background: #edf7ee; font-weight: 700; }
-
-    .chart-img {
-      width: 100%; max-height: 440px; object-fit: contain;
-      border-radius: 10px; border: 1px solid var(--border); background: #fff;
+    /* Control Room: 4 Lines x 7 Malaxers */
+    .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    .line-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa;
     }
-
-    /* Ticket Layout */
-    .ticket-grid {
-      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: start;
+    .line-card.fault { border-color: var(--danger); background: #fff5f5; }
+    .line-card.standby { opacity: 0.72; background: #f3f4f6; }
+    .line-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .status-pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #fff;
     }
-    @media (max-width: 860px) { .ticket-grid { grid-template-columns: 1fr; } }
+    .pill-run { background: var(--ok); }
+    .pill-standby { background: #6b7280; }
+    .pill-fault { background: var(--danger); }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .malaxer-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0; }
+    .malaxer {
+      border-radius: 8px; padding: 8px 2px; text-align: center; font-size: 0.75rem; font-weight: 700;
+      border: 1px solid #cbd5cd;
+    }
+    .m-free { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .m-busy { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .m-fault { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .line-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-sm {
+      flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 700;
+    }
+    .btn-sm:hover { background: var(--olive-light); }
+
+    /* Ticket & Form */
+    .ticket-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+    @media (max-width: 880px) { .ticket-grid { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
     @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
-    .field label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: var(--olive-dark); }
+    .field label { display: block; font-size: 0.83rem; font-weight: 700; margin-bottom: 4px; color: var(--olive-dark); }
     .field input, .field select {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5cd; border-radius: 8px;
-      font-size: 0.95rem; background: #fff;
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5cd; border-radius: 8px; font-size: 0.92rem;
     }
     .full { grid-column: 1 / -1; }
 
-    /* Bank-Style Printable Ticket */
+    .btn-primary {
+      width: 100%; padding: 11px; border: none; border-radius: 10px;
+      background: var(--olive-main); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 10px;
+    }
+    .btn-primary:hover { background: var(--olive-dark); }
+
     .bank-ticket {
       background: #fff; border: 2px dashed var(--olive-dark); border-radius: 16px;
-      padding: 22px; max-width: 420px; margin: 0 auto; box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 20px; max-width: 420px; margin: 0 auto; box-shadow: 0 8px 22px rgba(0,0,0,0.07);
     }
-    .ticket-head { text-align: center; border-bottom: 1px dashed #ccc; padding-bottom: 12px; margin-bottom: 14px; }
-    .ticket-head h3 { margin: 0; color: var(--olive-dark); font-size: 1.1rem; }
-    .ticket-head span { font-size: 0.8rem; color: var(--muted); }
-    .ticket-number {
-      text-align: center; font-size: 2.6rem; font-weight: 900; letter-spacing: 2px;
-      color: var(--olive-main); margin: 6px 0;
-    }
-    .ticket-row {
-      display: flex; justify-content: space-between; padding: 7px 0;
-      border-bottom: 1px solid #f0f2f0; font-size: 0.9rem;
-    }
+    .ticket-head { text-align: center; border-bottom: 1px dashed #ccc; padding-bottom: 10px; margin-bottom: 10px; }
+    .ticket-head h3 { margin: 0; color: var(--olive-dark); }
+    .ticket-number { text-align: center; font-size: 2.5rem; font-weight: 900; color: var(--olive-main); margin: 4px 0; }
+    .ticket-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f2f0; font-size: 0.88rem; }
     .ticket-row span:first-child { color: var(--muted); }
-    .ticket-row span:last-child { font-weight: 700; color: var(--text); }
-    .ticket-note {
-      margin-top: 12px; padding: 10px; background: var(--olive-light);
-      border-radius: 8px; font-size: 0.8rem; color: var(--olive-dark); text-align: center;
-    }
-    .split-alert {
-      margin-top: 14px; padding: 12px 14px; border-radius: 10px;
-      background: var(--warn-bg); border: 1px solid var(--warn-border); font-size: 0.88rem;
-    }
-    .split-alert.ok { background: #edf7ee; border-color: #7cc482; }
+    .ticket-row span:last-child { font-weight: 700; }
+    .qr-wrap { text-align: center; margin: 12px 0 6px; }
+    .qr-wrap img { width: 92px; height: 92px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
+    .ticket-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .btn-wa { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+    .btn-print { background: var(--olive-dark); color: #fff; border: none; padding: 10px; border-radius: 9px; font-weight: 700; cursor: pointer; }
 
-    .btn-print {
-      width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 10px;
-      background: var(--olive-dark); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer;
-    }
-    .btn-print:hover { background: var(--olive-main); }
+    .alert-box { margin-top: 10px; padding: 10px 12px; border-radius: 9px; font-size: 0.85rem; border: 1px solid; }
+    .alert-ok { background: #edf7ee; border-color: #7cc482; color: #14532d; }
+    .alert-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 
-    footer { text-align: center; padding: 20px; color: var(--muted); font-size: 0.85rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+    th { background: var(--olive-light); color: var(--olive-dark); font-weight: 700; }
+    tr.highlight { background: #e8f5e9; font-weight: 700; }
+    .chart-img { width: 100%; max-height: 440px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); }
+
+    /* TV Display Mode Overlay */
+    #tvOverlay {
+      display: none; position: fixed; inset: 0; background: #0f172a; color: #fff; z-index: 9999;
+      padding: 28px; overflow-y: auto;
+    }
+    .tv-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 14px; margin-bottom: 22px; }
+    .tv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    @media (max-width: 900px) { .tv-grid { grid-template-columns: repeat(2, 1fr); } }
+    .tv-box { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 20px; text-align: center; }
+    .tv-box.fault { border-color: #ef4444; background: #450a0a; }
+    .tv-ticket { font-size: 3rem; font-weight: 900; color: #fbbf24; margin: 10px 0; }
 
     @media print {
-      header, .tabs, .no-print, footer { display: none !important; }
+      header, .tabs, .no-print, #tvOverlay { display: none !important; }
       body { background: #fff; }
       .ticket-grid { display: block; }
       .bank-ticket { box-shadow: none; border: 2px dashed #000; }
@@ -163,43 +163,72 @@
 <header>
   <div class="container">
     <div class="header-top">
-      <span class="badge">🫒 مساق النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
+      <span class="badge">🫒 النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
       <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
-        ⚡ Powered by Python SimPy (30-Run Verified Model) ↗
+        ⚡ Python SimPy v2.0 (30-Run Verified Digital Twin) ↗
       </a>
     </div>
-    <h1>نظام محاكاة وإدارة طوابير معصرة الزيتون (6 مراحل)</h1>
-    <p>4 خطوط إنتاج × 7 خلاطات لكل خط (سعة 600 كغم) • تشغيل ديناميكي حسب الضغط • عمل متواصل بالذروة • تذكرة دور للمزارع</p>
+    <h1>التوأم الرقمي وغرفة التحكم الحية لمعصرة الزيتون (v2.0)</h1>
+    <p>4 خطوط × 7 خلاطات (28 خلاطاً) • جدولة جودة الزيتون (SMART_QUALITY) • محاكاة الأعطال والتنظيف • الجدوى المالية بالدينار الأردني</p>
   </div>
 </header>
 
 <div class="container">
   <div class="tabs no-print">
-    <button class="tab-btn active" onclick="switchTab('ticket', this)">🎫 تذكرة الدور (مثل البنك)</button>
-    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج محاكاة Python SimPy (30 تكراراً)</button>
-    <button class="tab-btn" onclick="switchTab('arch', this)">⚙️ مخطط المعصرة (6 مراحل)</button>
+    <button class="tab-btn active" onclick="switchTab('control', this)">🏭 غرفة التحكم الحية (28 خلاطاً)</button>
+    <button class="tab-btn" onclick="switchTab('ticket', this)">🎫 تذكرة الدور والطابور الحي</button>
+    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج Python SimPy v2.0 والربح (JOD)</button>
+    <button class="tv-btn" onclick="toggleTV(true)">📺 وضع شاشة التلفزيون (TV Mode)</button>
   </div>
 
-  <!-- TAB 1: BANK-STYLE FARMER TICKET -->
-  <section id="tab-ticket" class="tab-panel active">
+  <!-- TAB 1: LIVE CONTROL ROOM -->
+  <section id="tab-control" class="tab-panel active">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">الخطوط الشغالة حالياً</div><div class="kpi-val" id="crActiveLines">4 / 4</div><div class="kpi-sub">تشغيل ديناميكي حسب الضغط</div></div>
+      <div class="kpi gold"><div class="kpi-label">الخلاطات المشغولة الآن</div><div class="kpi-val" id="crBusyMalax">17 / 28</div><div class="kpi-sub">سعة كل خلاط 600 كغم (بدون خلط)</div></div>
+      <div class="kpi"><div class="kpi-label">الحمولات في الطابور الحي</div><div class="kpi-val" id="crQueueCount">4</div><div class="kpi-sub">مرتبة حسب أولوية الجودة والوقت</div></div>
+      <div class="kpi red"><div class="kpi-label">حالة الأعطال والتنظيف</div><div class="kpi-val" id="crFaults">0 أعطال</div><div class="kpi-sub">إعادة توجيه تلقائية عند أي توقف</div></div>
+    </div>
+
+    <div class="card">
+      <h2>خريطة أرض المعصرة الحية (4 خطوط × 7 خلاطات = 28 خلاطاً)</h2>
+      <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
+        الأخضر: خلاط فاضي | الأصفر: يعجن حالياً | الأحمر: توقف عطل/تنظيف (اضغط "محاكاة عطل" على أي خط لتجربة إعادة التوجيه التلقائي).
+      </p>
+      <div class="lines-grid" id="linesGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TICKET & LIVE QUEUE -->
+  <section id="tab-ticket" class="tab-panel">
     <div class="ticket-grid">
       <div class="card no-print">
-        <h2>إصدار تذكرة دور جديدة (مع الحجز المسبق والزيادة المتوقعة)</h2>
+        <h2>إصدار تذكرة دور جديدة (حاسبة التخمّر الحقيقية + Split-Ticket)</h2>
         <div class="form-grid">
-          <div class="field full">
-            <label>اسم المزارع</label>
-            <input type="text" id="fName" value="أبو هيثم" oninput="updateTicket()" />
+          <div class="field"><label>اسم المزارع</label><input type="text" id="fName" value="أبو هيثم" oninput="updateTicket()" /></div>
+          <div class="field"><label>رقم الهاتف (للواتساب)</label><input type="text" id="fPhone" value="0790000000" oninput="updateTicket()" /></div>
+          <div class="field"><label>الوزن الحالي (كغم)</label><input type="number" id="currKg" value="500" min="100" max="5000" step="50" oninput="updateTicket()" /></div>
+          <div class="field"><label>الزيادة المتوقعة قبل الموعد (كغم)</label><input type="number" id="expExtraKg" value="500" min="0" max="5000" step="50" oninput="updateTicket()" /></div>
+          <div class="field">
+            <label>عمر القطاف (متى انقطف الزيتون؟)</label>
+            <select id="harvestAge" onchange="updateTicket()">
+              <option value="4">اليوم صباحاً (4 ساعات)</option>
+              <option value="12">أمس مساءً (12 ساعة)</option>
+              <option value="24" selected>قبل يوم واحد (24 ساعة)</option>
+              <option value="36">قبل يوم ونصف (36 ساعة)</option>
+              <option value="48">قبل يومين (48 ساعة)</option>
+            </select>
           </div>
           <div class="field">
-            <label>الوزن الحالي الموجود (كغم)</label>
-            <input type="number" id="currKg" value="500" min="100" max="5000" step="50" oninput="updateTicket()" />
+            <label>نوع التعبئة</label>
+            <select id="containerType" onchange="updateTicket()">
+              <option value="0.6">صناديق بلاستيك مثقّبة (آمن)</option>
+              <option value="1.0">شوالات خيش (متوسط)</option>
+              <option value="1.5" selected>شوالات نايلون (سريع التخمّر)</option>
+            </select>
           </div>
           <div class="field">
-            <label>الزيادة المتوقعة قبل الموعد (كغم)</label>
-            <input type="number" id="expExtraKg" value="500" min="0" max="5000" step="50" oninput="updateTicket()" />
-          </div>
-          <div class="field">
-            <label>اليوم المطلوب للعصر</label>
+            <label>اليوم المطلوب</label>
             <select id="dayOffset" onchange="updateTicket()">
               <option value="0">أقرب دور متاح (اليوم)</option>
               <option value="1">غداً (+1 يوم)</option>
@@ -207,88 +236,71 @@
             </select>
           </div>
           <div class="field">
-            <label>سياسة الجدولة</label>
-            <select id="policySel" onchange="updateTicket()">
-              <option value="HYBRID" selected>HYBRID (مواعيد + فرز أوزان)</option>
-              <option value="APPOINTMENTS">APPOINTMENTS (مواعيد فقط)</option>
-              <option value="FIFO">FIFO (تقليدي)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>عدد الحمولات في الطابور حالياً: <strong id="qVal">18</strong></label>
-            <input type="range" id="queueLoads" min="0" max="80" value="18" oninput="updateTicket()" />
-          </div>
-          <div class="field">
-            <label>زيادة مفاجئة عند الوصول (لاختبار Split-Ticket)</label>
+            <label>زيادة مفاجئة عند الوصول (Split-Ticket)</label>
             <input type="number" id="unannKg" value="0" min="0" max="2000" step="50" oninput="updateTicket()" />
           </div>
         </div>
         <div id="splitBox"></div>
+        <button class="btn-primary" onclick="addToLiveQueue()">✅ اعتماد وإصدار التذكرة وإضافتها للطابور الحي</button>
       </div>
 
       <div>
-        <div class="bank-ticket" id="printableTicket">
+        <div class="bank-ticket">
           <div class="ticket-head">
             <h3>🫒 تذكرة دور عصر الزيتون</h3>
             <span>نظام الجدولة الذكي — 4 خطوط × 7 خلاطات</span>
           </div>
-          <div class="ticket-number" id="tNum">M-019</div>
+          <div class="ticket-number" id="tNum">M-005</div>
           <div class="ticket-row"><span>اسم المزارع</span><span id="tName">أبو هيثم</span></div>
-          <div class="ticket-row"><span>الوزن المحجوز</span><span id="tWeight">1000 كغم</span></div>
-          <div class="ticket-row"><span>الخلاطات المحجوزة (600 كغم/خلاط)</span><span id="tMalax">2 خلاط</span></div>
-          <div class="ticket-row"><span>خط العصر المخصص</span><span id="tLine">الخط 3 (من 4 شغالة)</span></div>
-          <div class="ticket-row"><span>اليوم والتاريخ</span><span id="tDate">—</span></div>
-          <div class="ticket-row"><span>وقت بدء العصر المتوقع</span><span id="tStart">—</span></div>
-          <div class="ticket-row"><span>وقت استلام الزيت المتوقع</span><span id="tEnd">—</span></div>
-          <div class="ticket-row"><span>حالة جودة الزيت (خطر التخمّر)</span><span id="tRisk">آمن</span></div>
-          <div class="ticket-note">
-            يرجى تأكيد الوزن النهائي قبل الموعد بساعتين.<br/>
-            في حال قلّ الوزن يتم تحرير الخلاط الفائض تلقائياً.
+          <div class="ticket-row"><span>الوزن الإجمالي الفعلي</span><span id="tWeight">1000 كغم</span></div>
+          <div class="ticket-row"><span>الخلاطات المحجوزة</span><span id="tMalax">2 خلاط</span></div>
+          <div class="ticket-row"><span>خط العصر المخصص</span><span id="tLine">الخط 1</span></div>
+          <div class="ticket-row"><span>مدة الانتظار المتوقعة</span><span id="tWaitMin">35 دقيقة</span></div>
+          <div class="ticket-row"><span>موعد بدء العصر</span><span id="tStart">—</span></div>
+          <div class="ticket-row"><span>موعد استلام الزيت</span><span id="tEnd">—</span></div>
+          <div class="ticket-row"><span>تقييم خطر الحموضة الحقيقي</span><span id="tRisk">—</span></div>
+          <div class="qr-wrap">
+            <img id="tQr" src="" alt="QR Code" />
+            <div style="font-size:0.74rem; color:var(--muted);">امسح الكود لمتابعة دورك</div>
           </div>
-          <button class="btn-print no-print" onclick="window.print()">🖨️ طباعة التذكرة</button>
+          <div class="ticket-btns no-print">
+            <button class="btn-print" onclick="window.print()">🖨️ طباعة</button>
+            <button class="btn-wa" onclick="sendWhatsApp()">📲 إرسال واتساب</button>
+          </div>
         </div>
+      </div>
+    </div>
+
+    <div class="card no-print" style="margin-top:18px;">
+      <h2>جدول الطابور الحي اليومي (Live Queue)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>رقم التذكرة</th><th>المزارع</th><th>الوزن (كغم)</th><th>الخلاطات</th><th>الخط</th><th>عمر القطاف</th><th>خطر التخمّر</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="liveQueueBody"></tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2: VERIFIED PYTHON SIMPY RESULTS -->
+  <!-- TAB 3: SIMPY v2.0 RESULTS & JOD FINANCIALS -->
   <section id="tab-results" class="tab-panel">
     <div class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-label">تقليل وقت الانتظار (HYBRID vs FIFO)</div>
-        <div class="kpi-val" id="kpiRed">37.95%</div>
-        <div class="kpi-sub">من 159.64 إلى 99.05 دقيقة (p &lt; 0.0001)</div>
-      </div>
-      <div class="kpi gold">
-        <div class="kpi-label">توفير ساعات العمل الإضافي (Overtime)</div>
-        <div class="kpi-val">1.58 ساعة/يوم</div>
-        <div class="kpi-sub">انخفض من 7.69 إلى 6.11 ساعة</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">استيعاب زيادة الطلب (+15%)</div>
-        <div class="kpi-val">159.61 دقيقة</div>
-        <div class="kpi-sub">بنفس انتظار FIFO العادي بدون معدات إضافية</div>
-      </div>
-      <div class="kpi gold">
-        <div class="kpi-label">عدد التكرارات الإحصائية (CRN)</div>
-        <div class="kpi-val">30 تكراراً</div>
-        <div class="kpi-sub">مخرجات مباشرة من Python SimPy & SciPy</div>
-      </div>
+      <div class="kpi"><div class="kpi-label">أفضل تقليل للانتظار (HYBRID)</div><div class="kpi-val">34.14%</div><div class="kpi-sub">من 182.77 إلى 120.38 دقيقة (p &lt; 0.0001)</div></div>
+      <div class="kpi gold"><div class="kpi-label">زيادة صافي الربح اليومي</div><div class="kpi-val">+125.5 دينار/يوم</div><div class="kpi-sub">4,752.6 JOD مقابل 4,627.1 JOD في FIFO</div></div>
+      <div class="kpi red"><div class="kpi-label">تكلفة الأعطال والتنظيف المكتشفة</div><div class="kpi-val">192.6 دينار/يوم</div><div class="kpi-sub">تزيد الانتظار +21.7 دقيقة و+1.79 ساعة إضافي</div></div>
+      <div class="kpi"><div class="kpi-label">عدد التكرارات الإحصائية (CRN)</div><div class="kpi-val">30 تكراراً</div><div class="kpi-sub">5 سياسات × 6 مراحل × أعطال عشوائية</div></div>
     </div>
 
     <div class="card">
-      <h2>مقارنة السياسات الأربع (30 تكراراً — قراءة مباشرة من <code>results/summary_comparison.csv</code>)</h2>
+      <h2>مقارنة السياسات الخمس والجدوى المالية (<code>results/summary_comparison.csv</code>)</h2>
       <div style="overflow-x:auto;">
         <table id="summaryTable">
           <thead>
             <tr>
-              <th>السياسة</th>
-              <th>متوسط الانتظار (دقيقة)</th>
-              <th>فترة الثقة (±95%)</th>
-              <th>نسبة التحسن (%)</th>
-              <th>ساعات الإضافي</th>
-              <th>متوسط الخطوط الشغالة</th>
-              <th>خطر التخمّر (&gt;60د)</th>
+              <th>السياسة</th><th>الانتظار (دقيقة)</th><th>CI ±95%</th><th>التحسن (%)</th>
+              <th>ساعات الإضافي</th><th>خطر الحموضة (%)</th><th>تكلفة الإضافي (JOD)</th><th>صافي الربح (JOD)</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -297,17 +309,11 @@
     </div>
 
     <div class="card">
-      <h2>تحليل الحساسية (تذبذب الطلب ±15% والتشغيل الديناميكي مقابل الثابت)</h2>
+      <h2>تحليل الحساسية (تذبذب الطلب ±15% وأثر الأعطال)</h2>
       <div style="overflow-x:auto;">
         <table id="sensTable">
           <thead>
-            <tr>
-              <th>السيناريو</th>
-              <th>متوسط الانتظار (دقيقة)</th>
-              <th>فترة الثقة (±95%)</th>
-              <th>ساعات الإضافي</th>
-              <th>متوسط الخطوط الشغالة</th>
-            </tr>
+            <tr><th>السيناريو</th><th>الانتظار (دقيقة)</th><th>CI ±95%</th><th>ساعات الإضافي</th><th>خطر الحموضة (%)</th><th>صافي الربح (JOD)</th></tr>
           </thead>
           <tbody></tbody>
         </table>
@@ -316,41 +322,43 @@
 
     <div class="card">
       <h2>الرسم البياني المولّد من Python Matplotlib (<code>results/scenario_comparison_30runs.png</code>)</h2>
-      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج محاكاة 30 تكراراً على 6 مراحل" />
-    </div>
-  </section>
-
-  <!-- TAB 3: 6-STAGE ARCHITECTURE -->
-  <section id="tab-arch" class="tab-panel">
-    <div class="card">
-      <h2>المخطط الواقعي لخط الإنتاج في المعصرة (6 مراحل متتابعة)</h2>
-      <div class="stages">
-        <div class="stage-box"><span class="stage-num">1</span><h4>الوزن والتفريغ</h4><p>ميزانان مشتركان<br/>Tri(3, 5, 8) دقيقة</p></div>
-        <div class="stage-box"><span class="stage-num">2</span><h4>إزالة الورق والغسيل</h4><p>4 خطوط غسيل<br/>2 + 0.012W دقيقة</p></div>
-        <div class="stage-box"><span class="stage-num">3</span><h4>الهرس والخلاطات</h4><p>7 خلاطات/خط (600 كغم)<br/>عجن ~32 دقيقة</p></div>
-        <div class="stage-box"><span class="stage-num">4</span><h4>المكبس / الديكانتر</h4><p>4 ديكانترات متوازية<br/>4 + 0.024W دقيقة</p></div>
-        <div class="stage-box"><span class="stage-num">5</span><h4>الفرازات</h4><p>4 فرازات رأسية<br/>2 + 0.008W دقيقة</p></div>
-        <div class="stage-box"><span class="stage-num">6</span><h4>تعبئة الزيت</h4><p>4 محطات تعبئة<br/>3 + 0.006W دقيقة</p></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>القواعد التشغيلية الواقعية المبرمجة في SimPy</h2>
-      <ul>
-        <li><strong>عدم خلط الزيتون (Batch Integrity):</strong> يحجز المزارع عدد خلاطات يساوي <code>ceil(الوزن / 600)</code> ولا تُخلط حمولته مع أي مزارع آخر.</li>
-        <li><strong>التشغيل الديناميكي للخطوط:</strong> يعمل الخط 1 دائماً، ويُفتح الخط 2 عند 4 حمولات، والخط 3 عند 9 حمولات، والخط 4 عند 15 حمولة فأكثر.</li>
-        <li><strong>العمل المتواصل بالذروة (Overtime):</strong> لا تُغلق المعصرة عند نهاية الـ 12 ساعة، بل تستمر حتى انتهاء تعبئة آخر حمولة.</li>
-        <li><strong>الحجز المسبق وقاعدة Split-Ticket:</strong> يسمح للمزارع بحجز زيادة متوقعة مسبقاً؛ وفي حال الزيادة المفاجئة فوق سعة الخلاطات المحجوزة، تُفصل الزيادة بتذكرة مستقلة لحماية مواعيد الآخرين.</li>
-      </ul>
+      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.0" />
     </div>
   </section>
 </div>
 
-<footer>
-  مشروع مساق النمذجة والمحاكاة (315330) — المجموعة 4 | مبني على محرك Python SimPy ومربوط مباشرة بمخرجات <code>results/</code>
-</footer>
+<!-- TV DISPLAY MODE OVERLAY -->
+<div id="tvOverlay">
+  <div class="tv-header">
+    <div>
+      <h1 style="margin:0; font-size:1.9rem;">📺 شاشة صالة انتظار المزارعين — الدور الحالي</h1>
+      <div style="color:#94a3b8;">تحديث لحظي من غرفة التحكم (4 خطوط إنتاج)</div>
+    </div>
+    <button class="tv-btn" onclick="toggleTV(false)">✖ إغلاق وضع التلفزيون</button>
+  </div>
+  <div class="tv-grid" id="tvLinesGrid"></div>
+  <div style="background:#1e293b; border-radius:14px; padding:18px;">
+    <h3 style="margin:0 0 10px; color:#fbbf24;">الأدوار القادمة في الطابور:</h3>
+    <div id="tvNextList" style="display:flex; gap:12px; flex-wrap:wrap; font-size:1.25rem;"></div>
+  </div>
+</div>
 
 <script>
+  const millLines = [
+    { id: 1, currentTicket: 'M-001', farmer: 'خالد الطوالبة', busyMalaxers: 5, fault: false, active: true },
+    { id: 2, currentTicket: 'M-002', farmer: 'أحمد العجلوني', busyMalaxers: 4, fault: false, active: true },
+    { id: 3, currentTicket: 'M-003', farmer: 'محمد البشارات', busyMalaxers: 5, fault: false, active: true },
+    { id: 4, currentTicket: 'M-004', farmer: 'سالم الزعبي', busyMalaxers: 3, fault: false, active: true }
+  ];
+
+  let liveQueue = [
+    { ticket: 'M-005', name: 'محمود عبيدات', kg: 850, malax: 2, line: 1, age: 36, risk: '⚠️ مرتفع (أولوية)' },
+    { ticket: 'M-006', name: 'عمران بني هاني', kg: 550, malax: 1, line: 2, age: 12, risk: '✅ آمن' },
+    { ticket: 'M-007', name: 'يوسف المومني', kg: 1100, malax: 2, line: 3, age: 24, risk: '🟡 متوسط' },
+    { ticket: 'M-008', name: 'إبراهيم الصمادي', kg: 450, malax: 1, line: 4, age: 4, risk: '✅ آمن' }
+  ];
+  let nextTicketCounter = 9;
+
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -358,121 +366,239 @@
     btn.classList.add('active');
   }
 
-  function getActiveLines(load) {
-    if (load >= 15) return 4;
-    if (load >= 9) return 3;
-    if (load >= 4) return 2;
-    return 1;
+  function renderControlRoom() {
+    const grid = document.getElementById('linesGrid');
+    let activeCount = 0, busyTotal = 0, faultCount = 0;
+
+    grid.innerHTML = millLines.map(ln => {
+      if (ln.fault) faultCount++;
+      else if (ln.active) { activeCount++; busyTotal += ln.busyMalaxers; }
+
+      const cardCls = ln.fault ? 'line-card fault' : (ln.active ? 'line-card' : 'line-card standby');
+      const pillCls = ln.fault ? 'pill-fault' : (ln.active ? 'pill-run' : 'pill-standby');
+      const statusTxt = ln.fault ? 'عطل / تنظيف' : (ln.active ? 'شغّال' : 'استعداد (Standby)');
+
+      let malaxHtml = '';
+      for (let m = 1; m <= 7; m++) {
+        let mCls = 'm-free';
+        if (ln.fault) mCls = 'm-fault';
+        else if (ln.active && m <= ln.busyMalaxers) mCls = 'm-busy';
+        malaxHtml += `<div class="malaxer ${mCls}">خ${m}</div>`;
+      }
+
+      return `
+        <div class="${cardCls}">
+          <div class="line-head">
+            <strong>الخط الإنتاجي #${ln.id}</strong>
+            <span class="status-pill ${pillCls}">${statusTxt}</span>
+          </div>
+          <div style="font-size:0.85rem; color:var(--muted);">
+            الدور الحالي: <strong>${ln.fault ? 'متوقف مؤقتاً' : ln.currentTicket + ' — ' + ln.farmer}</strong>
+          </div>
+          <div class="malaxer-grid">${malaxHtml}</div>
+          <div class="line-actions">
+            <button class="btn-sm" onclick="toggleFault(${ln.id})">${ln.fault ? '✅ إنهاء الصيانة' : '⚠️ محاكاة عطل/تنظيف'}</button>
+            <button class="btn-sm" onclick="toggleStandby(${ln.id})">${ln.active ? '⏸️ وضع استعداد' : '▶️ تشغيل الخط'}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('crActiveLines').textContent = `${activeCount} / 4`;
+    document.getElementById('crBusyMalax').textContent = `${busyTotal} / 28`;
+    document.getElementById('crQueueCount').textContent = liveQueue.length;
+    document.getElementById('crFaults').textContent = faultCount === 0 ? '0 أعطال' : `${faultCount} خط متوقف`;
+    renderTV();
   }
+
+  function toggleFault(id) {
+    const ln = millLines.find(x => x.id === id);
+    ln.fault = !ln.fault;
+    if (ln.fault) {
+      const healthy = millLines.filter(x => !x.fault && x.active);
+      if (healthy.length > 0) {
+        liveQueue.forEach((q, idx) => { if (q.line === id) q.line = healthy[idx % healthy.length].id; });
+      }
+    }
+    renderControlRoom();
+    renderLiveQueue();
+    updateTicket();
+  }
+
+  function toggleStandby(id) {
+    const ln = millLines.find(x => x.id === id);
+    ln.active = !ln.active;
+    renderControlRoom();
+    updateTicket();
+  }
+
+  function renderTV() {
+    document.getElementById('tvLinesGrid').innerHTML = millLines.map(ln => `
+      <div class="tv-box ${ln.fault ? 'fault' : ''}">
+        <div style="font-size:1.2rem; color:#94a3b8;">الخط #${ln.id}</div>
+        <div class="tv-ticket">${ln.fault ? 'صيانة' : ln.currentTicket}</div>
+        <div style="font-size:1.1rem;">${ln.fault ? 'تم تحويل الأدوار للخطوط السليمة' : ln.farmer}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('tvNextList').innerHTML = liveQueue.slice(0, 6).map(q =>
+      `<span style="background:#0f172a; padding:8px 14px; border-radius:10px; border:1px solid #334155;">
+        <strong style="color:#fbbf24;">${q.ticket}</strong> — ${q.name} (الخط ${q.line})
+      </span>`
+    ).join('');
+  }
+
+  function toggleTV(show) {
+    document.getElementById('tvOverlay').style.display = show ? 'block' : 'none';
+    if (show) renderTV();
+  }
+
+  let currentTicketObj = {};
 
   function updateTicket() {
     const name = document.getElementById('fName').value.trim() || 'مزارع';
     const currKg = Math.max(0, Number(document.getElementById('currKg').value) || 0);
     const expExtra = Math.max(0, Number(document.getElementById('expExtraKg').value) || 0);
     const unann = Math.max(0, Number(document.getElementById('unannKg').value) || 0);
-    const qLoads = Number(document.getElementById('queueLoads').value) || 0;
+    const ageHrs = Number(document.getElementById('harvestAge').value) || 24;
+    const contMult = Number(document.getElementById('containerType').value) || 1.0;
     const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
-    const policy = document.getElementById('policySel').value;
 
-    document.getElementById('qVal').textContent = qLoads;
+    const healthyLines = millLines.filter(x => !x.fault && x.active);
+    const activeN = Math.max(1, healthyLines.length);
+    const assignedLine = healthyLines.length > 0 ? healthyLines[liveQueue.length % healthyLines.length].id : 1;
 
-    const totalBooked = currKg + expExtra;
-    const malaxers = Math.max(1, Math.ceil(totalBooked / 600));
-    const activeLines = getActiveLines(qLoads + 1);
-    const assignedLine = (qLoads % activeLines) + 1;
-    const loadsPerLine = qLoads / activeLines;
-    const avgDec = 4 + 0.024 * 650;
+    const bookedKg = currKg + expExtra;
+    const bookedMalax = Math.max(1, Math.ceil(bookedKg / 600));
+    const maxCap = bookedMalax * 600;
+    const effectiveKg = (bookedKg + unann <= maxCap) ? (bookedKg + unann) : maxCap;
 
-    let estWait = 10;
-    if (policy === 'HYBRID') estWait = Math.max(5, loadsPerLine * (avgDec * 0.45) + (totalBooked / 600) * 3);
-    else if (policy === 'APPOINTMENTS') estWait = Math.max(5, loadsPerLine * (avgDec * 0.55));
-    else estWait = Math.max(10, loadsPerLine * avgDec);
+    const estWait = Math.round(Math.max(10, (liveQueue.length / activeN) * 22 + (effectiveKg / 600) * 5));
+    const estProc = Math.round(48 + 0.05 * effectiveKg);
+    const effAge = (ageHrs + estWait / 60) * contMult;
 
-    const estProc = 5 + (2 + 0.012 * totalBooked) + 32 + (4 + 0.024 * totalBooked) + (2 + 0.008 * totalBooked) + (3 + 0.006 * totalBooked);
+    let riskText = '✅ آمن (حموضة طبيعية)';
+    if (effAge > 36) riskText = '🔴 مرتفع جداً (أولوية SMART_QUALITY)';
+    else if (effAge > 24) riskText = '🟡 متوسط (يُنصح بالعصر قريباً)';
 
     const now = new Date();
     const startDt = new Date(now.getTime() + dayOffset * 86400000 + estWait * 60000);
     const endDt = new Date(startDt.getTime() + estProc * 60000);
-    const daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const tCode = 'M-' + String(nextTicketCounter).padStart(3, '0');
 
-    document.getElementById('tNum').textContent = 'M-' + String(qLoads + 1).padStart(3, '0');
+    document.getElementById('tNum').textContent = tCode;
     document.getElementById('tName').textContent = name;
-    document.getElementById('tWeight').textContent = `${totalBooked} كغم (${currKg} حالي + ${expExtra} متوقع)`;
-    document.getElementById('tMalax').textContent = `${malaxers} خلاط`;
-    document.getElementById('tLine').textContent = `الخط ${assignedLine} (من ${activeLines} شغالة)`;
-    document.getElementById('tDate').textContent = `${daysAr[startDt.getDay()]} ${startDt.toLocaleDateString('en-GB')}`;
+    document.getElementById('tWeight').textContent = `${effectiveKg} كغم`;
+    document.getElementById('tMalax').textContent = `${bookedMalax} خلاط (سعة ${maxCap} كغم)`;
+    document.getElementById('tLine').textContent = `الخط ${assignedLine} (من ${activeN} شغالة)`;
+    document.getElementById('tWaitMin').textContent = `${estWait} دقيقة (${liveQueue.length} حمولة أمامك)`;
     document.getElementById('tStart').textContent = startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
     document.getElementById('tEnd').textContent = endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
-    document.getElementById('tRisk').textContent = estWait <= 60 ? '✅ آمن (< 60 دقيقة)' : '⚠️ مرتفع (> 60 دقيقة)';
+    document.getElementById('tRisk').textContent = riskText;
+
+    const qrData = encodeURIComponent(`Ticket:${tCode}|Farmer:${name}|Line:${assignedLine}|Kg:${effectiveKg}`);
+    document.getElementById('tQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
 
     const splitBox = document.getElementById('splitBox');
     if (unann > 0) {
-      const maxCap = malaxers * 600;
-      const newTotal = totalBooked + unann;
+      const newTotal = bookedKg + unann;
       if (newTotal <= maxCap) {
-        splitBox.innerHTML = `<div class="split-alert ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${malaxers} خلاطات (${maxCap} كغم) — يُعصر على نفس الدور.</div>`;
+        splitBox.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${bookedMalax} خلاطات — تم تحديث التذكرة تلقائياً.</div>`;
       } else {
         const overflow = newTotal - maxCap;
-        const extraM = Math.ceil(overflow / 600);
-        splitBox.innerHTML = `<div class="split-alert">⚠️ <strong>تطبيق قاعدة الفصل (Split-Ticket):</strong> الوزن الجديد (${newTotal} كغم) يتجاوز سعة الخلاطات المحجوزة (${maxCap} كغم).<br/>
-        1) <strong>الفصل (الأعدل):</strong> يُعصر ${maxCap} كغم على نفس الدور، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية (${extraM} خلاط).<br/>
-        2) <strong>الدمج والترحيل:</strong> يُرحّل كامل الوزن لأقرب موعد يتسع لـ ${Math.ceil(newTotal/600)} خلاطات.</div>`;
+        splitBox.innerHTML = `<div class="alert-box alert-warn">⚠️ <strong>قاعدة الفصل (Split-Ticket):</strong> يُعصر ${maxCap} كغم على التذكرة الحالية، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية لحماية مواعيد الآخرين.</div>`;
       }
     } else {
       splitBox.innerHTML = '';
     }
+
+    currentTicketObj = {
+      ticket: tCode, name, kg: effectiveKg, malax: bookedMalax, line: assignedLine,
+      age: ageHrs, risk: riskText, wait: estWait,
+      start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
+    };
   }
 
-  // Fallback verified 30-run SimPy data (used if opened locally via file://)
+  function addToLiveQueue() {
+    liveQueue.push({ ...currentTicketObj });
+    nextTicketCounter++;
+    renderLiveQueue();
+    renderControlRoom();
+    updateTicket();
+  }
+
+  function removeFromQueue(idx) {
+    liveQueue.splice(idx, 1);
+    renderLiveQueue();
+    renderControlRoom();
+    updateTicket();
+  }
+
+  function renderLiveQueue() {
+    document.getElementById('liveQueueBody').innerHTML = liveQueue.map((q, i) => `
+      <tr>
+        <td><strong>${q.ticket}</strong></td><td>${q.name}</td><td>${q.kg}</td>
+        <td>${q.malax}</td><td>الخط ${q.line}</td><td>${q.age} ساعة</td><td>${q.risk}</td>
+        <td><button class="btn-sm" onclick="removeFromQueue(${i})">✔️ تم العصر</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function sendWhatsApp() {
+    let phone = document.getElementById('fPhone').value.replace(/\D/g, '');
+    if (phone.startsWith('0')) phone = '962' + phone.slice(1);
+    const msg = `مرحباً ${currentTicketObj.name}، تذكرة دورك في معصرة الزيتون هي (${currentTicketObj.ticket}). الخط المخصص: الخط ${currentTicketObj.line} | الوزن: ${currentTicketObj.kg} كغم | موعد البدء المتوقع: ${currentTicketObj.start}.`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  // Verified v2.0 30-Run SimPy Fallback Data
   const fallbackSummary = [
-    ['FIFO', '159.64', '18.07', '0.00', '7.69', '3.84', '69.14%'],
-    ['SPT', '152.33', '18.57', '4.58', '7.62', '3.84', '67.19%'],
-    ['APPOINTMENTS', '108.27', '5.72', '32.18', '6.26', '3.86', '64.71%'],
-    ['HYBRID', '99.05', '7.04', '37.95', '6.11', '3.86', '59.19%']
+    ['FIFO', '182.77', '17.44', '0.00%', '8.85', '27.16%', '953.0', '4627.1'],
+    ['SPT', '175.14', '18.90', '4.17%', '8.96', '27.07%', '964.6', '4615.7'],
+    ['APPOINTMENTS', '131.48', '8.63', '28.06%', '8.18', '27.82%', '884.5', '4735.0'],
+    ['HYBRID', '120.38', '6.93', '34.14%', '8.02', '27.68%', '866.9', '4752.6'],
+    ['SMART_QUALITY', '133.02', '7.81', '27.22%', '8.30', '27.86%', '897.3', '4722.3']
   ];
   const fallbackSens = [
-    ['FIFO (-15% Demand, Dynamic)', '105.26', '12.66', '4.54', '3.79'],
-    ['FIFO (Base, Dynamic)', '159.64', '18.07', '7.69', '3.84'],
-    ['FIFO (+15% Demand, Dynamic)', '226.47', '21.22', '11.50', '3.87'],
-    ['HYBRID (-15% Demand, Dynamic)', '56.45', '3.15', '3.76', '3.83'],
-    ['HYBRID (Base, Dynamic)', '99.05', '7.04', '6.11', '3.86'],
-    ['HYBRID (+15% Demand, Dynamic)', '159.61', '9.75', '9.45', '3.89'],
-    ['HYBRID (Base, Always 4 Lines)', '99.18', '6.50', '6.22', '4.00']
+    ['FIFO (-15% Demand)', '120.57', '13.77', '5.39', '27.25%', '3957.7'],
+    ['FIFO (Base + Breakdowns)', '182.77', '17.44', '8.85', '27.16%', '4627.1'],
+    ['FIFO (+15% Demand)', '259.98', '22.48', '13.02', '26.79%', '5215.8'],
+    ['SMART_QUALITY (-15% Demand)', '73.59', '4.88', '4.22', '25.98%', '4178.9'],
+    ['SMART_QUALITY (Base + Breakdowns)', '133.02', '7.81', '8.30', '27.86%', '4722.3'],
+    ['SMART_QUALITY (+15% Demand)', '205.39', '10.23', '12.66', '27.93%', '5233.4'],
+    ['SMART_QUALITY (No Breakdowns)', '111.35', '6.80', '6.51', '27.72%', '4914.9']
   ];
 
-  function renderTable(tableId, rows, highlightKey) {
-    const tbody = document.querySelector(`#${tableId} tbody`);
-    tbody.innerHTML = rows.map(r => {
-      const cls = r[0] === highlightKey ? ' class="highlight"' : '';
-      return `<tr${cls}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`;
-    }).join('');
+  function renderTable(id, rows, highlightKey) {
+    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
+      `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
+    ).join('');
   }
 
   async function loadCsvResults() {
     try {
       const r1 = await fetch('results/summary_comparison.csv');
       if (!r1.ok) throw new Error();
-      const lines1 = (await r1.text()).trim().split('\n').slice(1);
-      const rows1 = lines1.map(l => {
+      const rows1 = (await r1.text()).trim().split('\n').slice(1).map(l => {
         const c = l.split(',');
-        return [c[0], c[1], c[2], c[3], c[4], c[5], c[7] + '%'];
+        return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[6], c[7]];
       });
       renderTable('summaryTable', rows1, 'HYBRID');
-    } catch {
-      renderTable('summaryTable', fallbackSummary, 'HYBRID');
-    }
+    } catch { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
 
     try {
       const r2 = await fetch('results/sensitivity_analysis.csv');
       if (!r2.ok) throw new Error();
-      const lines2 = (await r2.text()).trim().split('\n').slice(1);
-      const rows2 = lines2.map(l => l.split(','));
-      renderTable('sensTable', rows2, 'HYBRID (Base, Dynamic)');
-    } catch {
-      renderTable('sensTable', fallbackSens, 'HYBRID (Base, Dynamic)');
-    }
+      const rows2 = (await r2.text()).trim().split('\n').slice(1).map(l => {
+        const c = l.split(',');
+        return [c[0], c[1], c[2], c[3], c[4] + '%', c[5]];
+      });
+      renderTable('sensTable', rows2, 'SMART_QUALITY (Base + Breakdowns)');
+    } catch { renderTable('sensTable', fallbackSens, 'SMART_QUALITY (Base + Breakdowns)'); }
   }
 
+  renderControlRoom();
+  renderLiveQueue();
   updateTicket();
   loadCsvResults();
 </script>

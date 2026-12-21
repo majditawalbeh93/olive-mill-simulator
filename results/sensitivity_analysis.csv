@@ -1,8 +1,8 @@
-Scenario,Avg_Wait_Min,Wait_CI95,Overtime_Hrs,Avg_Active_Lines
-"FIFO (-15% Demand, Dynamic)",105.26,12.66,4.54,3.79
-"FIFO (Base, Dynamic)",159.64,18.07,7.69,3.84
-"FIFO (+15% Demand, Dynamic)",226.47,21.22,11.5,3.87
-"HYBRID (-15% Demand, Dynamic)",56.45,3.15,3.76,3.83
-"HYBRID (Base, Dynamic)",99.05,7.04,6.11,3.86
-"HYBRID (+15% Demand, Dynamic)",159.61,9.75,9.45,3.89
-"HYBRID (Base, Always 4 Lines)",99.18,6.5,6.22,4.0
+Scenario,Avg_Wait_Min,Wait_CI95,Overtime_Hrs,Acidity_Risk_Pct,Net_Profit_JOD
+FIFO (-15% Demand),120.57,13.77,5.39,27.25,3957.7
+FIFO (Base + Breakdowns),182.77,17.44,8.85,27.16,4627.1
+FIFO (+15% Demand),259.98,22.48,13.02,26.79,5215.8
+SMART_QUALITY (-15% Demand),73.59,4.88,4.22,25.98,4178.9
+SMART_QUALITY (Base + Breakdowns),133.02,7.81,8.3,27.86,4722.3
+SMART_QUALITY (+15% Demand),205.39,10.23,12.66,27.93,5233.4
+SMART_QUALITY (No Breakdowns),111.35,6.8,6.51,27.72,4914.9
