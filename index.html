@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التوأم الرقمي لمعصرة الزيتون v2.5 | نظام التشغيل الحقيقي</title>
+  <title>التوأم الرقمي لمعصرة الزيتون v2.6 | نظام التشغيل الحقيقي</title>
   <style>
     :root {
       --olive-dark: #182b1b;
@@ -27,7 +27,7 @@
       background: linear-gradient(135deg, var(--olive-dark), var(--olive-main));
       color: #fff; padding: 22px 18px; border-bottom: 4px solid var(--gold);
     }
-    .container { max-width: 1260px; margin: 0 auto; padding: 0 16px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
     .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .badge {
       display: inline-flex; align-items: center; gap: 6px;
@@ -81,7 +81,7 @@
     @media (max-width: 560px) { .lines-grid { grid-template-columns: 1fr; } }
     .line-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa; display: flex; flex-direction: column; justify-content: space-between; }
     .line-card.fault { border-color: var(--danger); background: #fff5f5; }
-    .line-card.standby { opacity: 0.72; background: #f3f4f6; }
+    .line-card.standby { opacity: 0.78; background: #f3f4f6; }
     .line-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; color: #fff; }
     .pill-run { background: var(--ok); }
@@ -89,23 +89,14 @@
     .pill-switch { background: var(--warn); }
     .pill-fault { background: var(--danger); }
 
-    /* Oil Outlet Banner */
     .oil-banner {
-      border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; font-size: 0.86rem;
+      border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; font-size: 0.85rem;
       border: 1px solid var(--border); background: #f1f5f9; color: #475569;
     }
-    .oil-banner.flowing {
-      background: #ecfdf5; border-color: #6ee7b7; color: #065f46;
-    }
-    .oil-banner.switching {
-      background: #fffbeb; border-color: #fcd34d; color: #92400e;
-    }
-    .oil-banner.fault {
-      background: #fef2f2; border-color: #fca5a5; color: #991b1b;
-    }
-    .oil-banner-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
+    .oil-banner.flowing { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .oil-banner.switching { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .oil-banner.fault { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .oil-banner-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .malaxer-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0; }
     @media (max-width: 640px) { .malaxer-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -116,8 +107,7 @@
     .malaxer .m-id { font-size: 0.75rem; font-weight: 800; }
     .malaxer .m-ticket { font-size: 0.68rem; font-weight: 700; margin-top: 2px; }
     .malaxer .m-owner {
-      font-size: 0.67rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      margin-top: 1px;
+      font-size: 0.67rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px;
     }
     .m-off { background: #e5e7eb; color: #6b7280; border-color: #d1d5db; }
     .m-busy { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
@@ -128,8 +118,8 @@
     .maint-ctrl input { width: 62px; padding: 4px 6px; border: 1px solid #cbd5cd; border-radius: 6px; text-align: center; font-weight: 700; }
     .line-actions { display: flex; gap: 6px; margin-top: 8px; }
     .btn-sm {
-      padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border);
-      background: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; font-size: 0.76rem; font-weight: 700; white-space: nowrap;
     }
     .line-actions .btn-sm { flex: 1; }
     .btn-sm:hover { background: var(--olive-light); }
@@ -139,6 +129,8 @@
     .btn-export:hover { background: #bae6fd; }
     .btn-finish { background: #16a34a; color: #fff; border-color: #15803d; }
     .btn-finish:hover { background: #15803d; }
+    .btn-edit { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .btn-edit:hover { background: #fde68a; }
 
     .queue-toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
@@ -182,11 +174,12 @@
     .alert-ok { background: #edf7ee; border-color: #7cc482; color: #14532d; }
     .alert-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center; }
     th { background: var(--olive-light); color: var(--olive-dark); font-weight: 700; }
     tr.highlight { background: #e8f5e9; font-weight: 700; }
     .chart-img { width: 100%; max-height: 440px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+    .action-cell { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
 
     #tvOverlay {
       display: none; position: fixed; inset: 0; background: #0f172a; color: #fff; z-index: 9999;
@@ -198,7 +191,7 @@
     .tv-box { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 20px; text-align: center; }
     .tv-box.fault { border-color: #ef4444; background: #450a0a; }
     .tv-box.switching { border-color: #f59e0b; background: #451a03; }
-    .tv-ticket { font-size: 2.6rem; font-weight: 900; color: #fbbf24; margin: 10px 0; }
+    .tv-ticket { font-size: 2.5rem; font-weight: 900; color: #fbbf24; margin: 10px 0; }
 
     @media print {
       header, .tabs, .no-print, #tvOverlay { display: none !important; }
@@ -215,11 +208,11 @@
     <div class="header-top">
       <span class="badge">🫒 النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
       <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
-        ⚡ Python SimPy v2.5 + XGBoost Surrogate Digital Twin ↗
+        ⚡ Python SimPy v2.6 + XGBoost Surrogate Digital Twin ↗
       </a>
     </div>
-    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v2.5)</h1>
-    <p>تحديد صاحب الزيت الخارج الآن • فترة تبديل 5 دقائق بين كل زبون وآخر • خلاطات طافية حتى التعبئة • تصفير محمي بكلمة مرور</p>
+    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v2.6)</h1>
+    <p>تدرّج تلقائي ويدوي للمراحل (توزين ← خلاط ← زيت خارج) • تشغيل موفّر للخطوط حسب الحمل • إضافة زيتون لتذكرة قائمة مع تحديث أوقات الجميع</p>
   </div>
 </header>
 
@@ -242,7 +235,7 @@
       <div class="kpi blue">
         <div class="kpi-label">إجمالي الزبائن / كفاءة الخلاطات</div>
         <div class="kpi-val" id="crTotalFarmers">0 زبون</div>
-        <div class="kpi-sub" id="crMalaxUtil">الخلاطات الشغالة: 0 / 28 (0%)</div>
+        <div class="kpi-sub" id="crMalaxUtil">الخلاطات الشغالة: 0 / 7 (0%)</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">الوقت المتوقع لإنهاء كل الزيتون</div>
@@ -250,9 +243,9 @@
         <div class="kpi-sub" id="crFinishClock">يشمل 5 دقائق تبديل بين كل زبونين</div>
       </div>
       <div class="kpi ok" id="crFaultCard">
-        <div class="kpi-label">الخطوط الجاهزة / الأعطال</div>
-        <div class="kpi-val" id="crActiveLines">4 / 4</div>
-        <div class="kpi-sub" id="crFaults">جميع الخطوط سليمة (0 أعطال)</div>
+        <div class="kpi-label">الخطوط الشغالة (توفير طاقة)</div>
+        <div class="kpi-val" id="crActiveLines">0 / 4</div>
+        <div class="kpi-sub" id="crFaults">تُفتح الخطوط تلقائياً عند امتلاء الخط السابق</div>
       </div>
     </div>
 
@@ -264,13 +257,13 @@
 
     <div class="card">
       <div class="card-header-row">
-        <h2>خريطة أرض المعصرة الحية (4 خطوط × 7 خلاطات — باسم صاحب الزيت)</h2>
+        <h2>خريطة أرض المعصرة الحية (تشغيل موفّر: لا يُفتح الخط التالي إلا بعد امتلاء السابق)</h2>
         <div class="toolbar-actions">
           <button class="btn-sm btn-danger" onclick="resetMillCompletely()">🔒 تصفير المعصرة بالكامل</button>
         </div>
       </div>
       <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
-        جميع الخلاطات <strong>طافية</strong> حتى يتم تسجيل الزبائن. عند إنهاء عصر زبون، تبدأ تلقائياً فترة انتظار <strong>5 دقائق</strong> لسحب الخلاط الجديد وتبديل اسم صاحب الزيت.
+        المراحل تتقدم تلقائياً (<strong>توزين 5د ← خلاط 30د ← زيت خارج</strong>) مع إمكانية التقديم اليدوي. الخط 2 يفتح تلقائياً بعد <strong>4,200 كغم</strong> (امتلاء الخط 1)، والخط 3 بعد <strong>8,400 كغم</strong>، والخط 4 بعد <strong>12,600 كغم</strong>.
       </p>
       <div class="lines-grid" id="linesGrid"></div>
     </div>
@@ -353,9 +346,9 @@
     </div>
 
     <div class="card no-print" style="margin-top:18px;">
-      <h2>جدول الطابور الحي اليومي — مرتب تلقائياً حسب الأولوية</h2>
+      <h2>جدول الطابور الحي اليومي — تعديل الأوزان وتحديث الأوقات تلقائياً للجميع</h2>
       <div class="queue-toolbar">
-        <input type="text" id="queueSearch" class="search-input" placeholder="🔍 ابحث برقم الدور (مثل M-001) أو باسم المزارع..." oninput="renderLiveQueue()" />
+        <input type="text" id="queueSearch" class="search-input" placeholder="🔍 ابحث برقم الدور (مثل M-001) أو باسم المزارع لتعديله أو إضافة زيتون..." oninput="renderLiveQueue()" />
         <div class="toolbar-actions">
           <button class="btn-sm btn-export" onclick="exportDailyLogCSV()">📥 تحميل ملف السجل (Excel/CSV) (<span id="logCount">0</span>)</button>
           <button class="btn-sm btn-danger" onclick="resetMillCompletely()">🔒 تصفير القائمة بالكامل</button>
@@ -366,7 +359,7 @@
           <thead>
             <tr>
               <th>رقم الدور</th><th>المزارع</th><th>الوزن (كغم)</th><th>الخلاطات</th>
-              <th>الخط</th><th>عمر القطاف</th><th>خطر التخمّر</th><th>الحالة</th><th>الإجراء</th>
+              <th>الخط</th><th>الانتظار المحدّث</th><th>خطر التخمّر</th><th>المرحلة الحالية</th><th>تحكم وتعديل</th>
             </tr>
           </thead>
           <tbody id="liveQueueBody"></tbody>
@@ -417,7 +410,7 @@
 
     <div class="card">
       <h2>الرسم البياني لمحاكاة 30 تكراراً (<span dir="ltr">results/scenario_comparison_30runs.png</span>)</h2>
-      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.5" />
+      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v2.6" />
     </div>
 
     <div class="card">
@@ -460,19 +453,21 @@
 
 <script>
   const LINE_CAPACITY_KG_PER_HR = 1800;
-  const CHANGEOVER_MINUTES = 5; // 5 minutes between farmers to pull the next malaxer
+  const LINE_FULL_THRESHOLD_KG = 4200; // 7 malaxers x 600 kg
+  const WEIGHING_MINUTES = 5;
+  const MALAXING_MINUTES = 30;
+  const CHANGEOVER_MINUTES = 5;
   const RESET_PASSWORD = '0000';
 
-  const STORAGE_KEY_QUEUE = 'olive_mill_queue_v25';
-  const STORAGE_KEY_LOG = 'olive_mill_daily_log_v25';
-  const STORAGE_KEY_COUNTER = 'olive_mill_counter_v25';
+  const STORAGE_KEY_QUEUE = 'olive_mill_queue_v26';
+  const STORAGE_KEY_LOG = 'olive_mill_daily_log_v26';
+  const STORAGE_KEY_COUNTER = 'olive_mill_counter_v26';
 
-  // Clean production lines (All malaxers OFF until farmers are registered)
   const millLines = [
-    { id: 1, fault: false, maintHours: 5, active: true, changeoverEndTs: 0 },
-    { id: 2, fault: false, maintHours: 5, active: true, changeoverEndTs: 0 },
-    { id: 3, fault: false, maintHours: 5, active: true, changeoverEndTs: 0 },
-    { id: 4, fault: false, maintHours: 5, active: true, changeoverEndTs: 0 }
+    { id: 1, fault: false, maintHours: 5, manualOn: false, manualOff: false, changeoverEndTs: 0 },
+    { id: 2, fault: false, maintHours: 5, manualOn: false, manualOff: false, changeoverEndTs: 0 },
+    { id: 3, fault: false, maintHours: 5, manualOn: false, manualOff: false, changeoverEndTs: 0 },
+    { id: 4, fault: false, maintHours: 5, manualOn: false, manualOff: false, changeoverEndTs: 0 }
   ];
 
   function safeLoad(key, fallback) {
@@ -529,22 +524,122 @@
   }
 
   function sortQueueByPriority() {
-    liveQueue.sort((a, b) => (b.priorityScore - a.priorityScore) || (a.kg - b.kg));
+    // Keep currently pressing oil at top, then malaxing, then weighing; within same stage sort by priorityScore
+    const stageRank = { pressing: 3, malaxing: 2, weighing: 1 };
+    liveQueue.sort((a, b) =>
+      (stageRank[b.stage] - stageRank[a.stage]) ||
+      (b.priorityScore - a.priorityScore) ||
+      (a.kg - b.kg)
+    );
   }
 
-  function getLeastLoadedLineId() {
-    const healthy = millLines.filter(x => !x.fault && x.active);
+  // Dynamic Scaling: Only open additional lines when previous lines are full (> 4,200 kg per line)
+  function getRequiredAutoLines(totalKg) {
+    if (totalKg <= 0) return 0;
+    if (totalKg > LINE_FULL_THRESHOLD_KG * 3) return 4;
+    if (totalKg > LINE_FULL_THRESHOLD_KG * 2) return 3;
+    if (totalKg > LINE_FULL_THRESHOLD_KG) return 2;
+    return 1;
+  }
+
+  function refreshLineActiveStates() {
+    const totalKg = liveQueue.reduce((s, q) => s + q.kg, 0);
+    const autoCount = getRequiredAutoLines(totalKg);
+    let opened = 0;
+    millLines.forEach(ln => {
+      if (ln.fault || ln.manualOff) {
+        ln.active = false;
+      } else if (ln.manualOn) {
+        ln.active = true;
+        opened++;
+      } else if (opened < autoCount) {
+        ln.active = true;
+        opened++;
+      } else {
+        // Keep active if it still has loads assigned to it
+        ln.active = liveQueue.some(q => q.line === ln.id);
+      }
+    });
+  }
+
+  function getTargetLineForNewLoad(newKg) {
+    const currentTotalKg = liveQueue.reduce((s, q) => s + q.kg, 0);
+    const neededLines = Math.max(1, getRequiredAutoLines(currentTotalKg + newKg));
+    const healthy = millLines.filter(ln => !ln.fault && !ln.manualOff);
     if (healthy.length === 0) return 1;
-    let bestId = healthy[0].id;
+
+    // Only consider the first `neededLines` healthy lines (or manually turned on lines)
+    const allowed = healthy.filter((ln, idx) => idx < neededLines || ln.manualOn);
+    let bestId = allowed[0].id;
     let minLoad = Infinity;
-    healthy.forEach(ln => {
+    allowed.forEach(ln => {
       const qKg = liveQueue.filter(q => q.line === ln.id).reduce((s, q) => s + q.kg, 0);
       if (qKg < minLoad) { minLoad = qKg; bestId = ln.id; }
     });
     return bestId;
   }
 
+  // Automatic stage progression engine (runs every 1 second)
+  function tickAutomation() {
+    const nowTs = Date.now();
+    let changed = false;
+
+    liveQueue.forEach(q => {
+      if (q.stage === 'weighing' && q.stageEndTs && nowTs >= q.stageEndTs) {
+        q.stage = 'malaxing';
+        q.stageEndTs = nowTs + MALAXING_MINUTES * 60 * 1000;
+        q.readyForOil = false;
+        changed = true;
+      } else if (q.stage === 'malaxing' && q.stageEndTs && nowTs >= q.stageEndTs && !q.readyForOil) {
+        q.readyForOil = true;
+        changed = true;
+      }
+    });
+
+    // Promote first readyForOil load on each healthy non-switching line to 'pressing'
+    millLines.forEach(ln => {
+      if (ln.fault || !ln.active) return;
+      const isSwitching = ln.changeoverEndTs > nowTs;
+      if (isSwitching) return;
+      const lineLoads = liveQueue.filter(q => q.line === ln.id);
+      const alreadyPressing = lineLoads.some(q => q.stage === 'pressing');
+      if (!alreadyPressing) {
+        const nextReady = lineLoads.find(q => q.stage === 'malaxing' && q.readyForOil);
+        if (nextReady) {
+          nextReady.stage = 'pressing';
+          nextReady.stageEndTs = 0;
+          changed = true;
+        }
+      }
+    });
+
+    if (changed) saveState();
+    return changed;
+  }
+
+  // Recalculate live wait time for EVERY customer in the queue (updates whenever anyone adds olives)
+  function recalculateAllWaitTimes() {
+    const lineRunningKg = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const lineRunningCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+    liveQueue.forEach(q => {
+      const aheadKg = lineRunningKg[q.line] || 0;
+      const aheadCnt = lineRunningCount[q.line] || 0;
+      if (q.stage === 'pressing') {
+        q.liveWaitMin = 0;
+      } else {
+        q.liveWaitMin = Math.round((aheadKg / LINE_CAPACITY_KG_PER_HR) * 60 + (aheadCnt * CHANGEOVER_MINUTES));
+      }
+      lineRunningKg[q.line] = aheadKg + q.kg;
+      lineRunningCount[q.line] = aheadCnt + 1;
+    });
+  }
+
   function computeMillTotals() {
+    refreshLineActiveStates();
+    sortQueueByPriority();
+    recalculateAllWaitTimes();
+
     const nowTs = Date.now();
     const activeHealthy = millLines.filter(x => !x.fault && x.active);
     const faultLines = millLines.filter(x => x.fault);
@@ -553,14 +648,13 @@
     const totalFarmers = liveQueue.length;
 
     let totalBusyMalaxers = 0;
-    const totalAvailableMalaxers = activeHealthy.length * 7;
-    const ticketsInMalaxers = new Set();
-    const ticketsPressingOil = new Set();
+    const totalAvailableMalaxers = Math.max(1, activeHealthy.length) * 7;
     let inMalaxerKg = 0;
 
     millLines.forEach(ln => {
       ln.malaxerSlots = [];
-      ln.currentLead = null;
+      ln.pressingNow = null;
+      ln.nextForOil = null;
       ln.isSwitching = ln.changeoverEndTs > nowTs;
       ln.switchRemainingMs = Math.max(0, ln.changeoverEndTs - nowTs);
 
@@ -571,19 +665,18 @@
       }
 
       const lineQ = liveQueue.filter(q => q.line === ln.id);
-      if (lineQ.length > 0) {
-        ln.currentLead = lineQ[0];
-        if (!ln.isSwitching) {
-          ticketsPressingOil.add(lineQ[0].ticket);
-        }
-      } else {
-        // Clear changeover timer if no customers left on this line
+      ln.pressingNow = lineQ.find(q => q.stage === 'pressing') || null;
+      ln.nextForOil = lineQ.find(q => q.stage === 'malaxing') || lineQ[0] || null;
+
+      if (lineQ.length === 0) {
         ln.changeoverEndTs = 0;
         ln.isSwitching = false;
         ln.switchRemainingMs = 0;
       }
 
-      for (const q of lineQ) {
+      // Only loads in 'pressing' or 'malaxing' actually occupy malaxers!
+      const inMalaxLoads = lineQ.filter(q => q.stage === 'pressing' || q.stage === 'malaxing');
+      for (const q of inMalaxLoads) {
         if (ln.malaxerSlots.length >= 7) break;
         const slotsLeft = 7 - ln.malaxerSlots.length;
         const take = Math.min(q.malax, slotsLeft);
@@ -592,10 +685,9 @@
             ticket: q.ticket,
             owner: q.name,
             kg: q.kg,
-            isOilNow: (!ln.isSwitching && ln.currentLead && q.ticket === ln.currentLead.ticket)
+            isOilNow: (q.stage === 'pressing')
           });
         }
-        ticketsInMalaxers.add(q.ticket);
         inMalaxerKg += q.kg;
       }
 
@@ -607,34 +699,27 @@
     const waitingKg = Math.max(0, totalKg - inMalaxerKg);
     const activeN = Math.max(1, activeHealthy.length);
     const currentCapacityPerHr = activeN * LINE_CAPACITY_KG_PER_HR;
-    // Include 5-minute changeover gap between consecutive farmers per line
     const changeoverHrs = totalFarmers > activeN ? (((totalFarmers - activeN) * CHANGEOVER_MINUTES) / (60 * activeN)) : 0;
     const estHoursAll = totalKg > 0 ? ((totalKg / currentCapacityPerHr) + changeoverHrs) : 0;
-    const baseHoursAll = totalKg > 0 ? ((totalKg / (4 * LINE_CAPACITY_KG_PER_HR)) + changeoverHrs) : 0;
-    const extraDelayHrs = Math.max(0, estHoursAll - baseHoursAll);
 
     return {
       activeHealthy, faultLines, inMalaxerKg, waitingKg, totalKg, totalFarmers,
-      totalBusyMalaxers, totalAvailableMalaxers, estHoursAll, extraDelayHrs,
-      ticketsInMalaxers, ticketsPressingOil
+      totalBusyMalaxers, totalAvailableMalaxers, estHoursAll
     };
   }
 
   function renderControlRoom() {
-    sortQueueByPriority();
     const stats = computeMillTotals();
     const grid = document.getElementById('linesGrid');
     if (!grid) return stats;
 
     grid.innerHTML = millLines.map(ln => {
-      const hasWork = ln.liveBusyMalaxers > 0;
       const cardCls = ln.fault ? 'line-card fault' : (ln.active ? 'line-card' : 'line-card standby');
       let pillCls = 'pill-off';
-      let statusTxt = 'طافي (0/7)';
+      let statusTxt = 'طافي للتوفير (0/7)';
       if (ln.fault) { pillCls = 'pill-fault'; statusTxt = `صيانة (${ln.maintHours} س)`; }
-      else if (!ln.active) { pillCls = 'pill-off'; statusTxt = 'استعداد'; }
       else if (ln.isSwitching) { pillCls = 'pill-switch'; statusTxt = `تبديل (${formatCountdown(ln.switchRemainingMs)})`; }
-      else if (hasWork) { pillCls = 'pill-run'; statusTxt = `شغّال (${ln.liveBusyMalaxers}/7)`; }
+      else if (ln.active) { pillCls = 'pill-run'; statusTxt = `شغّال (${ln.liveBusyMalaxers}/7)`; }
 
       let malaxHtml = '';
       for (let m = 0; m < 7; m++) {
@@ -654,35 +739,49 @@
         }
       }
 
-      const lineQueueCount = liveQueue.filter(q => q.line === ln.id).length;
+      const lineLoads = liveQueue.filter(q => q.line === ln.id);
+      const lineKg = lineLoads.reduce((s, q) => s + q.kg, 0);
 
       let oilBannerHtml = '';
       if (ln.fault) {
         oilBannerHtml = `<div class="oil-banner fault"><strong>⚠️ الخط متوقف للصيانة (${ln.maintHours} ساعات)</strong></div>`;
-      } else if (ln.isSwitching && ln.currentLead) {
+      } else if (ln.isSwitching) {
         oilBannerHtml = `
           <div class="oil-banner switching">
             <div class="oil-banner-row">
               <div>
-                <strong>⏳ جاري سحب الخلاط الجديد (انتظار 5 دقائق): <span dir="ltr">${formatCountdown(ln.switchRemainingMs)}</span></strong><br/>
-                <span>الزيت القادم لـ: <strong>${ln.currentLead.ticket} — ${ln.currentLead.name}</strong></span>
+                <strong>⏳ فترة تبديل وسحب الخلاط (5 دقائق): <span dir="ltr">${formatCountdown(ln.switchRemainingMs)}</span></strong><br/>
+                <span>القادم: <strong>${ln.nextForOil ? ln.nextForOil.ticket + ' — ' + ln.nextForOil.name : 'لا يوجد'}</strong></span>
               </div>
               <button class="btn-sm" onclick="skipChangeover(${ln.id})">⏭️ بدء الآن</button>
             </div>
           </div>`;
-      } else if (ln.currentLead) {
+      } else if (ln.pressingNow) {
         oilBannerHtml = `
           <div class="oil-banner flowing">
             <div class="oil-banner-row">
               <div>
-                <strong>🛢️ الزيت الخارج الآن: ${ln.currentLead.ticket} — ${ln.currentLead.name}</strong><br/>
-                <span>الوزن: <strong>${ln.currentLead.kg.toLocaleString()} كغم</strong> | المتبقي على الخط: <strong>${lineQueueCount}</strong></span>
+                <strong>🛢️ الزيت الخارج الآن: ${ln.pressingNow.ticket} — ${ln.pressingNow.name}</strong><br/>
+                <span>الوزن: <strong>${ln.pressingNow.kg.toLocaleString()} كغم</strong> | إجمالي الخط: <strong>${lineKg.toLocaleString()} كغم</strong></span>
               </div>
-              <button class="btn-sm btn-finish" onclick="finishPressing('${ln.currentLead.ticket}')">✅ إنهاء وسحب التالي</button>
+              <button class="btn-sm btn-finish" onclick="finishPressing('${ln.pressingNow.ticket}')">✅ إنهاء وسحب التالي</button>
+            </div>
+          </div>`;
+      } else if (lineLoads.length > 0) {
+        const first = lineLoads[0];
+        const stageTxt = first.stage === 'weighing' ? '⚖️ في التوزين والغسيل' : '🟡 في الخلاط (عجن)';
+        oilBannerHtml = `
+          <div class="oil-banner">
+            <div class="oil-banner-row">
+              <div>
+                <strong>⏹️ لا يوجد زيت خارج بعد</strong> (${stageTxt})<br/>
+                <span>أول دور على الخط: <strong>${first.ticket} — ${first.name}</strong> (${lineKg.toLocaleString()} كغم)</span>
+              </div>
+              <button class="btn-sm" onclick="advanceStage('${first.ticket}')">⏭️ تقديم يدوي</button>
             </div>
           </div>`;
       } else {
-        oilBannerHtml = `<div class="oil-banner"><strong>⏹️ لا يوجد زيت خارج حالياً</strong> — الخلاطات طافية بانتظار تسجيل زبون.</div>`;
+        oilBannerHtml = `<div class="oil-banner"><strong>⏹️ الخط طافي للتوفير</strong> — يفتح تلقائياً عند الحاجة.</div>`;
       }
 
       return `
@@ -702,7 +801,7 @@
             </div>
             <div class="line-actions">
               <button class="btn-sm" onclick="toggleFault(${ln.id})">${ln.fault ? '✅ إنهاء الصيانة وعودة الخط' : '⚠️ محاكاة عطل وتحويل الأدوار'}</button>
-              <button class="btn-sm" onclick="toggleStandby(${ln.id})">${ln.active ? '⏸️ إطفاء الخط' : '▶️ تشغيل الخط'}</button>
+              <button class="btn-sm" onclick="toggleManualLine(${ln.id})">${ln.active ? '⏸️ إطفاء يدوي' : '▶️ تشغيل يدوي'}</button>
             </div>
           </div>
         </div>
@@ -712,7 +811,7 @@
     document.getElementById('crTotalKg').textContent = `${stats.totalKg.toLocaleString()} كغم`;
     document.getElementById('crKgSplit').textContent = stats.totalKg === 0
       ? 'المعصرة طافية وبانتظار التسجيل'
-      : `بالخلاطات: ${stats.inMalaxerKg.toLocaleString()} كغم | بالانتظار: ${stats.waitingKg.toLocaleString()} كغم`;
+      : `بالخلاطات: ${stats.inMalaxerKg.toLocaleString()} كغم | توزين/انتظار: ${stats.waitingKg.toLocaleString()} كغم`;
 
     const utilPct = stats.totalAvailableMalaxers > 0 ? Math.round((stats.totalBusyMalaxers / stats.totalAvailableMalaxers) * 100) : 0;
     document.getElementById('crTotalFarmers').textContent = `${stats.totalFarmers} زبون`;
@@ -730,8 +829,8 @@
     faultCard.className = stats.faultLines.length === 0 ? 'kpi ok' : 'kpi red';
     document.getElementById('crActiveLines').textContent = `${stats.activeHealthy.length} / 4`;
     document.getElementById('crFaults').textContent = stats.faultLines.length === 0
-      ? 'جميع الخطوط سليمة (0 أعطال)'
-      : `${stats.faultLines.length} خط متوقف للصيانة${stats.extraDelayHrs > 0 ? ' (+' + formatHoursMins(stats.extraDelayHrs) + ')' : ''}`;
+      ? 'تُفتح الخطوط تلقائياً عند امتلاء الخط السابق'
+      : `${stats.faultLines.length} خط متوقف للصيانة`;
 
     const fp = document.getElementById('failoverPanel');
     if (stats.faultLines.length > 0) {
@@ -752,6 +851,7 @@
     const ln = millLines.find(x => x.id === lineId);
     if (ln) {
       ln.changeoverEndTs = 0;
+      tickAutomation();
       renderControlRoom();
       renderLiveQueue();
     }
@@ -766,36 +866,39 @@
   function toggleFault(id) {
     const ln = millLines.find(x => x.id === id);
     ln.fault = !ln.fault;
-    const healthy = millLines.filter(x => !x.fault && x.active);
-
     if (ln.fault) {
       ln.changeoverEndTs = 0;
+      ln.manualOn = false;
       let movedCount = 0;
-      if (healthy.length > 0) {
-        liveQueue.forEach(q => {
-          if (q.line === id) {
-            q.line = getLeastLoadedLineId();
-            movedCount++;
-          }
-        });
-      }
+      liveQueue.forEach(q => {
+        if (q.line === id) {
+          q.line = getTargetLineForNewLoad(q.kg);
+          if (q.stage === 'pressing') q.stage = 'malaxing';
+          movedCount++;
+        }
+      });
       const returnDt = new Date(Date.now() + ln.maintHours * 3600000);
       failoverLog.push(
-        `تعطل الخط #${id} (صيانة مقدّرة ${ln.maintHours} ساعات — العودة المتوقعة ${returnDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}). تم تحويل ${movedCount} حمولات تلقائياً إلى الخطوط السليمة.`
+        `تعطل الخط #${id} (صيانة ${ln.maintHours} ساعات — العودة المتوقعة ${returnDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}). تم تحويل ${movedCount} حمولات تلقائياً.`
       );
     } else {
-      failoverLog.push(`عاد الخط #${id} للعمل بكامل طاقته وتمت استعادة السعة الإنتاجية.`);
+      failoverLog.push(`عاد الخط #${id} للعمل بكامل طاقته.`);
     }
-
     saveState();
     renderControlRoom();
     renderLiveQueue();
     updateTicket();
   }
 
-  function toggleStandby(id) {
+  function toggleManualLine(id) {
     const ln = millLines.find(x => x.id === id);
-    ln.active = !ln.active;
+    if (ln.active) {
+      ln.manualOn = false;
+      ln.manualOff = true;
+    } else {
+      ln.manualOff = false;
+      ln.manualOn = true;
+    }
     renderControlRoom();
     updateTicket();
   }
@@ -808,18 +911,16 @@
     document.getElementById('tvLinesGrid').innerHTML = millLines.map(ln => {
       let boxCls = '';
       let mainTxt = 'طافي';
-      let subTxt = 'بانتظار تسجيل دور';
+      let subTxt = 'مطفأ للتوفير';
       if (ln.fault) {
-        boxCls = 'fault';
-        mainTxt = `صيانة ${ln.maintHours}س`;
-        subTxt = 'تم تحويل الأدوار تلقائياً';
-      } else if (ln.isSwitching && ln.currentLead) {
-        boxCls = 'switching';
-        mainTxt = formatCountdown(ln.switchRemainingMs);
-        subTxt = `تبديل وسحب خلاط: ${ln.currentLead.name}`;
-      } else if (ln.currentLead) {
-        mainTxt = ln.currentLead.ticket;
-        subTxt = `🛢️ الزيت الخارج الآن: ${ln.currentLead.name}`;
+        boxCls = 'fault'; mainTxt = `صيانة ${ln.maintHours}س`; subTxt = 'تم تحويل الأدوار تلقائياً';
+      } else if (ln.isSwitching) {
+        boxCls = 'switching'; mainTxt = formatCountdown(ln.switchRemainingMs);
+        subTxt = `تبديل وسحب خلاط: ${ln.nextForOil ? ln.nextForOil.name : ''}`;
+      } else if (ln.pressingNow) {
+        mainTxt = ln.pressingNow.ticket; subTxt = `🛢️ الزيت الخارج الآن: ${ln.pressingNow.name}`;
+      } else if (ln.active) {
+        mainTxt = 'قيد التجهيز'; subTxt = 'توزين / عجن في الخلاطات';
       }
       return `
         <div class="tv-box ${boxCls}">
@@ -855,22 +956,19 @@
     const contMult = Number(document.getElementById('containerType').value) || 1.0;
     const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
 
-    const stats = computeMillTotals();
-    const activeN = Math.max(1, stats.activeHealthy.length);
-    const assignedLine = getLeastLoadedLineId();
-
     const bookedKg = currKg + expExtra;
     const bookedMalax = Math.max(1, Math.ceil(bookedKg / 600));
     const maxCap = bookedMalax * 600;
     const effectiveKg = (bookedKg + unann <= maxCap) ? (bookedKg + unann) : maxCap;
 
+    const assignedLine = getTargetLineForNewLoad(effectiveKg);
     const lineAhead = liveQueue.filter(q => q.line === assignedLine);
     const lineAheadKg = lineAhead.reduce((s, q) => s + q.kg, 0);
     const estWait = lineAhead.length === 0
-      ? 0
+      ? WEIGHING_MINUTES
       : Math.round((lineAheadKg / LINE_CAPACITY_KG_PER_HR) * 60 + (lineAhead.length * CHANGEOVER_MINUTES));
 
-    const estProc = Math.round(48 + 0.05 * effectiveKg);
+    const estProc = Math.round(WEIGHING_MINUTES + MALAXING_MINUTES + 0.04 * effectiveKg);
     const effAge = (ageHrs + estWait / 60) * contMult;
 
     let riskText = '✅ آمن (حموضة طبيعية)';
@@ -887,8 +985,8 @@
     document.getElementById('tName').textContent = name;
     document.getElementById('tWeight').textContent = `${effectiveKg} كغم`;
     document.getElementById('tMalax').textContent = `${bookedMalax} خلاط (سعة ${maxCap} كغم)`;
-    document.getElementById('tLine').textContent = `الخط ${assignedLine} (الأقل ضغطاً)`;
-    document.getElementById('tWaitMin').textContent = estWait === 0 ? 'فوري (0 دقيقة)' : `${estWait} دقيقة (${lineAhead.length} أمامك على الخط)`;
+    document.getElementById('tLine').textContent = `الخط ${assignedLine} (تشغيل موفّر)`;
+    document.getElementById('tWaitMin').textContent = `${estWait} دقيقة (${lineAhead.length} أمامك على الخط)`;
     document.getElementById('tStart').textContent = startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
     document.getElementById('tEnd').textContent = endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
     document.getElementById('tRisk').textContent = riskText;
@@ -900,7 +998,7 @@
     if (unann > 0) {
       const newTotal = bookedKg + unann;
       if (newTotal <= maxCap) {
-        splitBox.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${bookedMalax} خلاطات — تم تحديث التذكرة تلقائياً.</div>`;
+        splitBox.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${bookedMalax} خلاطات.</div>`;
       } else {
         const overflow = newTotal - maxCap;
         splitBox.innerHTML = `<div class="alert-box alert-warn">⚠️ <strong>قاعدة الفصل (Split-Ticket):</strong> يُعصر ${maxCap} كغم على التذكرة الحالية، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية.</div>`;
@@ -911,7 +1009,10 @@
 
     currentTicketObj = {
       ticket: tCode, name, phone, kg: effectiveKg, malax: bookedMalax, line: assignedLine,
-      age: ageHrs, priorityScore, risk: riskText, wait: estWait,
+      age: ageHrs, priorityScore, risk: riskText, liveWaitMin: estWait,
+      stage: 'weighing',
+      stageEndTs: Date.now() + WEIGHING_MINUTES * 60 * 1000,
+      readyForOil: false,
       registeredAt: now.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
       start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
     };
@@ -927,11 +1028,10 @@
     updateTicket();
     const entry = { ...currentTicketObj };
     liveQueue.push(entry);
-    dailyLog.push({ ...entry, status: 'في الطابور' });
+    dailyLog.push({ ...entry, status: 'توزين وغسيل' });
     nextTicketCounter++;
     document.getElementById('fName').value = '';
     document.getElementById('fPhone').value = '';
-    sortQueueByPriority();
     saveState();
     renderControlRoom();
     renderLiveQueue();
@@ -940,6 +1040,71 @@
     if (document.getElementById('autoDownloadCsv').checked) {
       exportDailyLogCSV();
     }
+  }
+
+  // Manual stage advance (Weighing -> Malaxing -> Pressing -> Done)
+  function advanceStage(ticketCode) {
+    const q = liveQueue.find(x => x.ticket === ticketCode);
+    if (!q) return;
+    const nowTs = Date.now();
+
+    if (q.stage === 'weighing') {
+      q.stage = 'malaxing';
+      q.stageEndTs = nowTs + MALAXING_MINUTES * 60 * 1000;
+      q.readyForOil = false;
+    } else if (q.stage === 'malaxing') {
+      const ln = millLines.find(x => x.id === q.line);
+      const someonePressing = liveQueue.some(x => x.line === q.line && x.stage === 'pressing');
+      if (someonePressing) {
+        alert('يوجد مزارع آخر زيته خارج الآن على نفس الخط. أنهِ عصره أولاً أو انتظر انتهاء دوره.');
+        return;
+      }
+      if (ln && ln.changeoverEndTs > nowTs) {
+        ln.changeoverEndTs = 0;
+      }
+      q.stage = 'pressing';
+      q.stageEndTs = 0;
+      q.readyForOil = true;
+    } else if (q.stage === 'pressing') {
+      finishPressing(ticketCode);
+      return;
+    }
+
+    const logItem = dailyLog.find(d => d.ticket === ticketCode);
+    if (logItem) logItem.status = q.stage === 'malaxing' ? 'في الخلاط' : 'الزيت خارج الآن';
+
+    saveState();
+    renderControlRoom();
+    renderLiveQueue();
+    updateTicket();
+  }
+
+  // Add more olives to an existing ticket (e.g., brought more next day) & recalculate everyone's time
+  function addOlivesToTicket(ticketCode) {
+    const q = liveQueue.find(x => x.ticket === ticketCode);
+    if (!q) return;
+    const input = prompt(`تعديل التذكرة (${q.ticket} — ${q.name})\nالوزن الحالي: ${q.kg} كغم.\nأدخل كمية الزيتون الإضافية بالكيلو (مثال: 400):`, '300');
+    if (input === null) return;
+    const extraKg = Number(input);
+    if (isNaN(extraKg) || extraKg === 0) {
+      alert('يرجى إدخال رقم صحيح.');
+      return;
+    }
+    const newKg = Math.max(100, q.kg + extraKg);
+    q.kg = newKg;
+    q.malax = Math.max(1, Math.ceil(newKg / 600));
+
+    const logItem = dailyLog.find(d => d.ticket === ticketCode);
+    if (logItem) {
+      logItem.kg = q.kg;
+      logItem.malax = q.malax;
+    }
+
+    saveState();
+    renderControlRoom();
+    renderLiveQueue();
+    updateTicket();
+    alert(`✅ تم تحديث التذكرة ${q.ticket} إلى ${q.kg} كغم (${q.malax} خلاط)، وتم تحديث أوقات الانتظار لجميع الزبائن تلقائياً.`);
   }
 
   function finishPressing(ticketCode) {
@@ -951,7 +1116,6 @@
       const logItem = dailyLog.find(d => d.ticket === ticketCode);
       if (logItem) logItem.status = 'تم العصر';
 
-      // Trigger 5-minute changeover timer on this line if another farmer is waiting on it
       const ln = millLines.find(x => x.id === finishedItem.line);
       const stillOnLine = liveQueue.some(q => q.line === finishedItem.line);
       if (ln && stillOnLine) {
@@ -976,7 +1140,9 @@
     dailyLog = [];
     nextTicketCounter = 1;
     failoverLog = [];
-    millLines.forEach(ln => { ln.fault = false; ln.active = true; ln.changeoverEndTs = 0; });
+    millLines.forEach(ln => {
+      ln.fault = false; ln.manualOn = false; ln.manualOff = false; ln.changeoverEndTs = 0;
+    });
     saveState();
     renderControlRoom();
     renderLiveQueue();
@@ -1000,8 +1166,8 @@
   }
 
   function renderLiveQueue() {
-    sortQueueByPriority();
-    const stats = computeMillTotals();
+    computeMillTotals();
+    const nowTs = Date.now();
     const query = (document.getElementById('queueSearch').value || '').trim().toLowerCase();
 
     const filtered = liveQueue.filter(q =>
@@ -1017,24 +1183,37 @@
     }
 
     tbody.innerHTML = filtered.map(q => {
-      let statusBadge = '<span style="color:#4b5563; font-weight:600;">⏳ في الانتظار</span>';
-      if (stats.ticketsPressingOil.has(q.ticket)) {
-        statusBadge = '<span style="color:#065f46; font-weight:800;">🛢️ الزيت خارج الآن</span>';
-      } else if (stats.ticketsInMalaxers.has(q.ticket)) {
-        statusBadge = '<span style="color:#92400e; font-weight:700;">🟡 في الخلاط</span>';
+      let stageHtml = '';
+      let nextBtnLabel = '⏭️ للخلاط';
+      if (q.stage === 'weighing') {
+        const rem = q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : '';
+        stageHtml = `<span style="color:#1d4ed8; font-weight:700;">⚖️ توزين وغسيل (${rem})</span>`;
+        nextBtnLabel = '⏭️ للخلاط';
+      } else if (q.stage === 'malaxing') {
+        const rem = q.readyForOil ? 'جاهز للزيت' : (q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : '');
+        stageHtml = `<span style="color:#92400e; font-weight:700;">🟡 في الخلاط (${rem})</span>`;
+        nextBtnLabel = '🛢️ بدء الزيت';
+      } else {
+        stageHtml = `<span style="color:#065f46; font-weight:800;">🛢️ الزيت خارج الآن</span>`;
+        nextBtnLabel = '✅ إنهاء العصر';
       }
+
+      const waitDisplay = q.stage === 'pressing' ? 'الآن' : `${q.liveWaitMin || 0} دقيقة`;
 
       return `
         <tr>
           <td><strong>${q.ticket}</strong></td>
           <td>${q.name}</td>
-          <td>${q.kg}</td>
+          <td><strong>${q.kg}</strong></td>
           <td>${q.malax}</td>
           <td>الخط ${q.line}</td>
-          <td>${q.age} ساعة</td>
+          <td>${waitDisplay}</td>
           <td>${q.risk}</td>
-          <td>${statusBadge}</td>
-          <td><button class="btn-sm" onclick="finishPressing('${q.ticket}')">✅ إنهاء العصر</button></td>
+          <td>${stageHtml}</td>
+          <td class="action-cell">
+            <button class="btn-sm btn-edit" onclick="addOlivesToTicket('${q.ticket}')">➕ إضافة زيتون</button>
+            <button class="btn-sm ${q.stage === 'pressing' ? 'btn-finish' : ''}" onclick="advanceStage('${q.ticket}')">${nextBtnLabel}</button>
+          </td>
         </tr>
       `;
     }).join('');
@@ -1093,10 +1272,10 @@
     } catch (e) { renderTable('mlPolicyTable', fallbackMlPolicy, 'HYBRID'); }
   }
 
-  // Live 1-second ticker for 5-minute changeover countdowns
   setInterval(() => {
-    const anySwitching = millLines.some(ln => ln.changeoverEndTs > 0);
-    if (anySwitching) {
+    const anyWork = liveQueue.length > 0 || millLines.some(ln => ln.changeoverEndTs > 0);
+    if (anyWork) {
+      tickAutomation();
       renderControlRoom();
       renderLiveQueue();
     }
