@@ -1,1556 +1,480 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Olive Mill DES Simulator | Ajloun National University (G04)</title>
-    <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام محاكاة وإدارة طوابير معصرة الزيتون | 6 مراحل (SimPy DES)</title>
+  <style>
+    :root {
+      --olive-dark: #1f3322;
+      --olive-main: #2e5232;
+      --olive-light: #e9f2ea;
+      --gold: #c89d3c;
+      --bg: #f6f7f4;
+      --card: #ffffff;
+      --text: #1e241f;
+      --muted: #5c665e;
+      --border: #dfe5df;
+      --danger: #b42318;
+      --warn-bg: #fff8e6;
+      --warn-border: #e6b84c;
+    }
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        navy: {
-                            900: '#0B2545',
-                            800: '#13315C',
-                            700: '#1B4965'
-                        },
-                        olive: {
-                            50: '#F4F7F0',
-                            100: '#E5ECD9',
-                            500: '#556B2F',
-                            600: '#4A5D23',
-                            700: '#3B4A1C'
-                        },
-                        gold: {
-                            500: '#D97706',
-                            600: '#B45309'
-                        }
-                    }
-                }
-            }
-        };
-    </script>
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
 
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    header {
+      background: linear-gradient(135deg, var(--olive-dark), var(--olive-main));
+      color: #fff;
+      padding: 28px 20px;
+      border-bottom: 4px solid var(--gold);
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(200,157,60,0.6);
+      color: #f7e7be; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; text-decoration: none;
+    }
+    .badge:hover { background: rgba(255,255,255,0.2); }
+    header h1 { margin: 8px 0 6px; font-size: 1.75rem; }
+    header p { margin: 0; color: #dbe6dc; font-size: 0.98rem; }
 
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    .tabs {
+      display: flex; gap: 10px; margin: 22px 0 18px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 11px 20px; border: 1px solid var(--border); background: var(--card);
+      color: var(--olive-dark); border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--olive-main); color: #fff; border-color: var(--olive-main);
+      box-shadow: 0 4px 12px rgba(46,82,50,0.2);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
-    <style>
-        html[dir="rtl"] body {
-            font-family: 'Cairo', sans-serif;
-        }
-        html[dir="ltr"] body {
-            font-family: 'Inter', sans-serif;
-        }
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; border-top: 4px solid var(--olive-main);
+    }
+    .kpi.gold { border-top-color: var(--gold); }
+    .kpi-label { font-size: 0.85rem; color: var(--muted); }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--olive-dark); margin: 4px 0; }
+    .kpi-sub { font-size: 0.82rem; color: var(--olive-main); font-weight: 600; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.2rem; color: var(--olive-dark); }
+
+    /* 6-Stage Flow */
+    .stages {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+    }
+    .stage-box {
+      background: var(--olive-light); border: 1px solid #cde0cf; border-radius: 10px;
+      padding: 12px; text-align: center; position: relative;
+    }
+    .stage-num {
+      display: inline-block; width: 26px; height: 26px; line-height: 26px;
+      background: var(--olive-main); color: #fff; border-radius: 50%; font-weight: 700; font-size: 0.82rem;
+    }
+    .stage-box h4 { margin: 6px 0 4px; font-size: 0.95rem; color: var(--olive-dark); }
+    .stage-box p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: center; }
+    th { background: var(--olive-light); color: var(--olive-dark); font-weight: 700; }
+    tr.highlight { background: #edf7ee; font-weight: 700; }
+
+    .chart-img {
+      width: 100%; max-height: 440px; object-fit: contain;
+      border-radius: 10px; border: 1px solid var(--border); background: #fff;
+    }
+
+    /* Ticket Layout */
+    .ticket-grid {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: start;
+    }
+    @media (max-width: 860px) { .ticket-grid { grid-template-columns: 1fr; } }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: var(--olive-dark); }
+    .field input, .field select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5cd; border-radius: 8px;
+      font-size: 0.95rem; background: #fff;
+    }
+    .full { grid-column: 1 / -1; }
+
+    /* Bank-Style Printable Ticket */
+    .bank-ticket {
+      background: #fff; border: 2px dashed var(--olive-dark); border-radius: 16px;
+      padding: 22px; max-width: 420px; margin: 0 auto; box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .ticket-head { text-align: center; border-bottom: 1px dashed #ccc; padding-bottom: 12px; margin-bottom: 14px; }
+    .ticket-head h3 { margin: 0; color: var(--olive-dark); font-size: 1.1rem; }
+    .ticket-head span { font-size: 0.8rem; color: var(--muted); }
+    .ticket-number {
+      text-align: center; font-size: 2.6rem; font-weight: 900; letter-spacing: 2px;
+      color: var(--olive-main); margin: 6px 0;
+    }
+    .ticket-row {
+      display: flex; justify-content: space-between; padding: 7px 0;
+      border-bottom: 1px solid #f0f2f0; font-size: 0.9rem;
+    }
+    .ticket-row span:first-child { color: var(--muted); }
+    .ticket-row span:last-child { font-weight: 700; color: var(--text); }
+    .ticket-note {
+      margin-top: 12px; padding: 10px; background: var(--olive-light);
+      border-radius: 8px; font-size: 0.8rem; color: var(--olive-dark); text-align: center;
+    }
+    .split-alert {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+      background: var(--warn-bg); border: 1px solid var(--warn-border); font-size: 0.88rem;
+    }
+    .split-alert.ok { background: #edf7ee; border-color: #7cc482; }
+
+    .btn-print {
+      width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 10px;
+      background: var(--olive-dark); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-print:hover { background: var(--olive-main); }
+
+    footer { text-align: center; padding: 20px; color: var(--muted); font-size: 0.85rem; }
+
+    @media print {
+      header, .tabs, .no-print, footer { display: none !important; }
+      body { background: #fff; }
+      .ticket-grid { display: block; }
+      .bank-ticket { box-shadow: none; border: 2px dashed #000; }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body>
 
-    <!-- Toast Notification Container (No alert() used) -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-navy-900 text-white px-5 py-3 rounded-xl shadow-xl border border-gold-500/40 text-sm font-semibold transition-all duration-300">
-        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-        <span id="toastMessage"></span>
+<header>
+  <div class="container">
+    <div class="header-top">
+      <span class="badge">🫒 مساق النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
+      <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
+        ⚡ Powered by Python SimPy (30-Run Verified Model) ↗
+      </a>
     </div>
+    <h1>نظام محاكاة وإدارة طوابير معصرة الزيتون (6 مراحل)</h1>
+    <p>4 خطوط إنتاج × 7 خلاطات لكل خط (سعة 600 كغم) • تشغيل ديناميكي حسب الضغط • عمل متواصل بالذروة • تذكرة دور للمزارع</p>
+  </div>
+</header>
 
-    <!-- Top Academic Header -->
-    <header class="bg-navy-900 text-white shadow-lg border-b-4 border-gold-500 sticky top-0 z-40">
-        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-olive-600/90 border border-gold-500/60 flex items-center justify-center shadow-inner shrink-0">
-                    <i data-lucide="sprout" class="w-6 h-6 text-amber-300"></i>
-                </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-amber-300 font-semibold tracking-wide">
-                        <span data-i18n="uniHeader">جامعة عجلون الوطنية – كلية تكنولوجيا المعلومات</span>
-                        <span class="opacity-50">|</span>
-                        <span data-i18n="courseHeader">النمذجة والمحاكاة (315330) – المجموعة 4</span>
-                    </div>
-                    <h1 class="text-base sm:text-lg font-extrabold text-white leading-tight mt-0.5" data-i18n="appTitle">
-                        محاكي الأحداث المنفصلة (DES) لمعصرة الزيتون – تقليل وقت الانتظار ورفع الكفاءة التشغيلية
-                    </h1>
-                </div>
-            </div>
+<div class="container">
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('ticket', this)">🎫 تذكرة الدور (مثل البنك)</button>
+    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج محاكاة Python SimPy (30 تكراراً)</button>
+    <button class="tab-btn" onclick="switchTab('arch', this)">⚙️ مخطط المعصرة (6 مراحل)</button>
+  </div>
 
-            <div class="flex items-center gap-2">
-                <button id="langToggleBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-600 text-xs sm:text-sm font-bold text-white transition cursor-pointer">
-                    <i data-lucide="languages" class="w-4 h-4 text-amber-400"></i>
-                    <span id="langToggleLabel">English (LTR)</span>
-                </button>
-            </div>
+  <!-- TAB 1: BANK-STYLE FARMER TICKET -->
+  <section id="tab-ticket" class="tab-panel active">
+    <div class="ticket-grid">
+      <div class="card no-print">
+        <h2>إصدار تذكرة دور جديدة (مع الحجز المسبق والزيادة المتوقعة)</h2>
+        <div class="form-grid">
+          <div class="field full">
+            <label>اسم المزارع</label>
+            <input type="text" id="fName" value="أبو هيثم" oninput="updateTicket()" />
+          </div>
+          <div class="field">
+            <label>الوزن الحالي الموجود (كغم)</label>
+            <input type="number" id="currKg" value="500" min="100" max="5000" step="50" oninput="updateTicket()" />
+          </div>
+          <div class="field">
+            <label>الزيادة المتوقعة قبل الموعد (كغم)</label>
+            <input type="number" id="expExtraKg" value="500" min="0" max="5000" step="50" oninput="updateTicket()" />
+          </div>
+          <div class="field">
+            <label>اليوم المطلوب للعصر</label>
+            <select id="dayOffset" onchange="updateTicket()">
+              <option value="0">أقرب دور متاح (اليوم)</option>
+              <option value="1">غداً (+1 يوم)</option>
+              <option value="2">بعد غد (+2 يوم)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>سياسة الجدولة</label>
+            <select id="policySel" onchange="updateTicket()">
+              <option value="HYBRID" selected>HYBRID (مواعيد + فرز أوزان)</option>
+              <option value="APPOINTMENTS">APPOINTMENTS (مواعيد فقط)</option>
+              <option value="FIFO">FIFO (تقليدي)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>عدد الحمولات في الطابور حالياً: <strong id="qVal">18</strong></label>
+            <input type="range" id="queueLoads" min="0" max="80" value="18" oninput="updateTicket()" />
+          </div>
+          <div class="field">
+            <label>زيادة مفاجئة عند الوصول (لاختبار Split-Ticket)</label>
+            <input type="number" id="unannKg" value="0" min="0" max="2000" step="50" oninput="updateTicket()" />
+          </div>
         </div>
-    </header>
+        <div id="splitBox"></div>
+      </div>
 
-    <!-- Main Dashboard Layout -->
-    <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div>
+        <div class="bank-ticket" id="printableTicket">
+          <div class="ticket-head">
+            <h3>🫒 تذكرة دور عصر الزيتون</h3>
+            <span>نظام الجدولة الذكي — 4 خطوط × 7 خلاطات</span>
+          </div>
+          <div class="ticket-number" id="tNum">M-019</div>
+          <div class="ticket-row"><span>اسم المزارع</span><span id="tName">أبو هيثم</span></div>
+          <div class="ticket-row"><span>الوزن المحجوز</span><span id="tWeight">1000 كغم</span></div>
+          <div class="ticket-row"><span>الخلاطات المحجوزة (600 كغم/خلاط)</span><span id="tMalax">2 خلاط</span></div>
+          <div class="ticket-row"><span>خط العصر المخصص</span><span id="tLine">الخط 3 (من 4 شغالة)</span></div>
+          <div class="ticket-row"><span>اليوم والتاريخ</span><span id="tDate">—</span></div>
+          <div class="ticket-row"><span>وقت بدء العصر المتوقع</span><span id="tStart">—</span></div>
+          <div class="ticket-row"><span>وقت استلام الزيت المتوقع</span><span id="tEnd">—</span></div>
+          <div class="ticket-row"><span>حالة جودة الزيت (خطر التخمّر)</span><span id="tRisk">آمن</span></div>
+          <div class="ticket-note">
+            يرجى تأكيد الوزن النهائي قبل الموعد بساعتين.<br/>
+            في حال قلّ الوزن يتم تحرير الخلاط الفائض تلقائياً.
+          </div>
+          <button class="btn-print no-print" onclick="window.print()">🖨️ طباعة التذكرة</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <!-- Left Sidebar: What-If Control Panel -->
-        <aside class="lg:col-span-3 space-y-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 sticky top-24">
-                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="sliders-horizontal" class="w-5 h-5 text-olive-600"></i>
-                        <h2 class="font-bold text-navy-900 text-base" data-i18n="controlPanel">لوحة التحكم (تحليل ماذا لو)</h2>
-                    </div>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-olive-100 text-olive-700">DES Engine</span>
-                </div>
-
-                <div class="space-y-3.5 text-sm">
-                    <!-- Peak Arrival Rate -->
-                    <div>
-                        <div class="flex justify-between mb-1">
-                            <label class="font-semibold text-slate-700" data-i18n="paramArrival">معدل وصول الذروة (مزارع/ساعة)</label>
-                            <span id="valArrival" class="font-bold text-navy-900">5.2</span>
-                        </div>
-                        <input id="inArrival" type="range" min="2.5" max="8.0" step="0.1" value="5.2" class="w-full accent-olive-600 cursor-pointer" />
-                    </div>
-
-                    <!-- Operating Day Duration -->
-                    <div>
-                        <div class="flex justify-between mb-1">
-                            <label class="font-semibold text-slate-700" data-i18n="paramHours">ساعات العمل اليومية (ساعة)</label>
-                            <span id="valHours" class="font-bold text-navy-900">16</span>
-                        </div>
-                        <input id="inHours" type="range" min="8" max="24" step="1" value="16" class="w-full accent-olive-600 cursor-pointer" />
-                    </div>
-
-                    <!-- Mean Load Weight -->
-                    <div>
-                        <div class="flex justify-between mb-1">
-                            <label class="font-semibold text-slate-700" data-i18n="paramWeight">متوسط وزن الحمولة (كغم)</label>
-                            <span id="valWeight" class="font-bold text-navy-900">600</span>
-                        </div>
-                        <input id="inWeight" type="range" min="300" max="1000" step="25" value="600" class="w-full accent-olive-600 cursor-pointer" />
-                    </div>
-
-                    <!-- Resources Grid -->
-                    <div class="grid grid-cols-3 gap-2 pt-1">
-                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate" data-i18n="paramReception">الاستقبال</label>
-                            <input id="inReception" type="number" min="1" max="5" value="1" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-olive-500" />
-                        </div>
-                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate" data-i18n="paramWashers">الغسيل</label>
-                            <input id="inWashers" type="number" min="1" max="6" value="2" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-olive-500" />
-                        </div>
-                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1 truncate" data-i18n="paramPresses">خطوط العصر</label>
-                            <input id="inPresses" type="number" min="1" max="8" value="3" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-olive-500" />
-                        </div>
-                    </div>
-
-                    <!-- Replications & Seed -->
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="paramReps">عدد التكرارات</label>
-                            <input id="inReps" type="number" min="1" max="30" value="10" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-olive-500" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="paramSeed">البذرة العشوائية</label>
-                            <input id="inSeed" type="number" min="1" max="99999" value="2026" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-olive-500" />
-                        </div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="pt-3 space-y-2">
-                        <button id="runSimBtn" class="w-full py-2.5 px-4 rounded-xl bg-olive-600 hover:bg-olive-700 text-white font-bold shadow-md shadow-olive-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                            <i data-lucide="play" class="w-4 h-4"></i>
-                            <span data-i18n="btnRun">تشغيل المحاكاة ومقارنة السيناريوهات</span>
-                        </button>
-                        <button id="resetBtn" class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold flex items-center justify-center gap-2 transition cursor-pointer text-xs">
-                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            <span data-i18n="btnReset">إعادة القيم الافتراضية</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Mathematical Model Summary -->
-                <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-                    <p class="font-bold text-slate-700" data-i18n="modelNotesTitle">معلمات النموذج المعايرة:</p>
-                    <p data-i18n="modelNote1">• الاستقبال والوزن: توزيع منتظم (4 – 8 دقائق)</p>
-                    <p data-i18n="modelNote2">• الغسيل وإزالة الأوراق: 5 د + 0.015 د/كغم</p>
-                    <p data-i18n="modelNote3">• خطوط العصر: 12 د تهيئة + 0.065 د/كغم</p>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Main Content Area -->
-        <main class="lg:col-span-9 space-y-5">
-
-            <!-- Success Measure Verification Banner -->
-            <section class="bg-gradient-to-r from-navy-900 to-navy-800 rounded-2xl p-4 sm:p-5 text-white shadow-md border border-navy-700">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
-                        <h2 class="font-bold text-sm sm:text-base" data-i18n="successBannerTitle">التحقق التلقائي من مقاييس نجاح المشروع (PBL Success Measures)</h2>
-                    </div>
-                    <span class="text-xs text-slate-300" id="repSummaryBadge">10 Replications | Seed: 2026</span>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <!-- Target 1 -->
-                    <div class="bg-white/10 backdrop-blur rounded-xl p-3.5 flex items-center justify-between gap-3 border border-white/10">
-                        <div>
-                            <div class="text-xs text-slate-300" data-i18n="target1Label">الهدف 1: تقليل متوسط وقت الانتظار بنسبة ≥ 35%</div>
-                            <div class="text-xl font-extrabold mt-0.5 text-white" id="target1Val">--%</div>
-                        </div>
-                        <span id="target1Badge" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide">--</span>
-                    </div>
-                    <!-- Target 2 -->
-                    <div class="bg-white/10 backdrop-blur rounded-xl p-3.5 flex items-center justify-between gap-3 border border-white/10">
-                        <div>
-                            <div class="text-xs text-slate-300" data-i18n="target2Label">الهدف 2: رفع استغلال خطوط العصر إلى ≥ 85%</div>
-                            <div class="text-xl font-extrabold mt-0.5 text-white" id="target2Val">--%</div>
-                        </div>
-                        <span id="target2Badge" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide">--</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- KPI Summary Cards -->
-            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <!-- KPI 1: Avg Waiting Time -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-xs font-bold" data-i18n="kpiWait">متوسط وقت الانتظار</span>
-                        <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
-                    </div>
-                    <div class="flex items-baseline gap-2">
-                        <span id="kpiOptWait" class="text-2xl font-extrabold text-olive-600">--</span>
-                        <span class="text-xs text-slate-500" data-i18n="unitMin">دقيقة</span>
-                    </div>
-                    <div class="text-xs text-slate-500 mt-1">
-                        <span data-i18n="kpiBaselinePrefix">المرجعي (FCFS):</span>
-                        <span id="kpiBaseWait" class="font-bold text-rose-600">--</span>
-                    </div>
-                </div>
-
-                <!-- KPI 2: Pressing Utilization -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-xs font-bold" data-i18n="kpiUtil">استغلال خطوط العصر</span>
-                        <i data-lucide="gauge" class="w-4 h-4 text-olive-600"></i>
-                    </div>
-                    <div class="flex items-baseline gap-2">
-                        <span id="kpiOptUtil" class="text-2xl font-extrabold text-navy-900">--%</span>
-                    </div>
-                    <div class="text-xs text-slate-500 mt-1">
-                        <span data-i18n="kpiBaselinePrefix">المرجعي (FCFS):</span>
-                        <span id="kpiBaseUtil" class="font-bold text-slate-700">--%</span>
-                    </div>
-                </div>
-
-                <!-- KPI 3: Throughput -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-xs font-bold" data-i18n="kpiThroughput">الإنتاجية اليومية (كغم)</span>
-                        <i data-lucide="package-check" class="w-4 h-4 text-emerald-600"></i>
-                    </div>
-                    <div class="flex items-baseline gap-2">
-                        <span id="kpiOptKg" class="text-2xl font-extrabold text-navy-900">--</span>
-                        <span class="text-xs text-slate-500" data-i18n="unitKg">كغم</span>
-                    </div>
-                    <div class="text-xs text-slate-500 mt-1">
-                        <span id="kpiOptFarmers" class="font-bold text-olive-600">--</span>
-                        <span data-i18n="unitFarmers">مزارع مكتمل</span>
-                    </div>
-                </div>
-
-                <!-- KPI 4: Fermentation Risk -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-                    <div class="flex items-center justify-between text-slate-500 mb-2">
-                        <span class="text-xs font-bold" data-i18n="kpiRisk">خطر التخمر (انتظار &gt; 120 د)</span>
-                        <i data-lucide="thermometer-sun" class="w-4 h-4 text-rose-500"></i>
-                    </div>
-                    <div class="flex items-baseline gap-2">
-                        <span id="kpiOptRisk" class="text-2xl font-extrabold text-emerald-600">--%</span>
-                    </div>
-                    <div class="text-xs text-slate-500 mt-1">
-                        <span data-i18n="kpiBaselinePrefix">المرجعي (FCFS):</span>
-                        <span id="kpiBaseRisk" class="font-bold text-rose-600">--%</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Live Animated Mill Floor Simulation -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="activity" class="w-5 h-5 text-olive-600"></i>
-                        <h3 class="font-bold text-navy-900 text-base" data-i18n="liveSimTitle">المحاكاة المرئية الحية لأرض المعصرة (يوم تشغيل واحد)</h3>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <!-- Scenario Toggle for Live View -->
-                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
-                            <button id="liveModeBase" class="px-3 py-1 rounded-lg transition cursor-pointer" data-i18n="liveBase">المرجعي (FCFS)</button>
-                            <button id="liveModeOpt" class="px-3 py-1 rounded-lg bg-olive-600 text-white shadow-sm transition cursor-pointer" data-i18n="liveOpt">المُحسّن الشامل</button>
-                        </div>
-
-                        <!-- Playback Controls -->
-                        <div class="flex items-center gap-1.5">
-                            <button id="animPlayBtn" class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
-                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                                <span data-i18n="btnPlay">تشغيل</span>
-                            </button>
-                            <button id="animPauseBtn" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1 cursor-pointer">
-                                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button id="animResetBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <select id="animSpeed" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-navy-900 cursor-pointer">
-                                <option value="1">1x</option>
-                                <option value="5" selected>5x</option>
-                                <option value="20">20x</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Responsive Canvas Wrapper -->
-                <div id="canvasContainer" class="w-full h-[270px] sm:h-[290px] bg-slate-900 rounded-xl overflow-hidden border border-slate-700 relative">
-                    <canvas id="millCanvas" class="w-full h-full block"></canvas>
-                </div>
-            </section>
-
-            <!-- Interactive Charts Grid (2x2) -->
-            <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <!-- Chart 1: Average Waiting Time -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-                    <h3 class="font-bold text-navy-900 text-sm mb-3" data-i18n="chart1Title">1. مقارنة متوسط وقت الانتظار (دقيقة) عبر السيناريوهات الأربعة</h3>
-                    <div class="h-64 relative">
-                        <canvas id="chartWait"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 2: Pressing Utilization -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-                    <h3 class="font-bold text-navy-900 text-sm mb-3" data-i18n="chart2Title">2. نسبة استغلال خطوط العصر (%) مع خط الهدف (85%)</h3>
-                    <div class="h-64 relative">
-                        <canvas id="chartUtil"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 3: Queue Length Over Time -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-                    <h3 class="font-bold text-navy-900 text-sm mb-3" data-i18n="chart3Title">3. طول طابور العصر عبر ساعات التشغيل (المرجعي مقابل المُحسّن)</h3>
-                    <div class="h-64 relative">
-                        <canvas id="chartQueue"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 4: Waiting Time Distribution Histogram -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-                    <h3 class="font-bold text-navy-900 text-sm mb-3" data-i18n="chart4Title">4. توزيع أوقات انتظار المزارعين (المدرج التكراري)</h3>
-                    <div class="h-64 relative">
-                        <canvas id="chartHist"></canvas>
-                    </div>
-                </div>
-            </section>
-
-            <!-- PBL Report Ready Comparison Table (Table 1 Format) -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h3 class="font-bold text-navy-900 text-base" data-i18n="tableTitle">الجدول 1: مقارنة نتائج الحل المُحسّن بالحل المرجعي (جاهز لتقرير PBL)</h3>
-                        <p class="text-xs text-slate-500 mt-0.5" data-i18n="tableSubtitle">مطابق لتنسيق قالب التقرير النهائي لجامعة عجلون الوطنية (القسم 4)</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button id="copyTableBtn" class="px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span data-i18n="btnCopyTable">نسخ جدول التقرير</span>
-                        </button>
-                        <button id="exportCsvBtn" class="px-3.5 py-2 rounded-xl bg-olive-600 hover:bg-olive-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span data-i18n="btnExportCsv">تصدير سجل المحاكاة (CSV)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto custom-scrollbar">
-                    <table id="pblReportTable" class="w-full text-sm border-collapse">
-                        <thead>
-                            <tr class="bg-navy-900 text-white">
-                                <th class="p-3 text-start font-bold rounded-ts-xl" data-i18n="colMeasure">الاختبار أو المقياس</th>
-                                <th class="p-3 text-center font-bold" data-i18n="colBase">الحل المرجعي (FCFS)</th>
-                                <th class="p-3 text-center font-bold" data-i18n="colOpt">الحل المُحسّن (الشامل)</th>
-                                <th class="p-3 text-start font-bold rounded-te-xl" data-i18n="colComment">التحسن / الملاحظة</th>
-                            </tr>
-                        </thead>
-                        <tbody id="reportTableBody" class="divide-y divide-slate-200">
-                            <!-- Populated dynamically from DES engine -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Collapsible Project Info & Team Footer -->
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <button id="teamToggleBtn" class="w-full px-5 py-3.5 flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition cursor-pointer">
-                    <div class="flex items-center gap-2 font-bold text-navy-900 text-sm">
-                        <i data-lucide="users" class="w-4 h-4 text-olive-600"></i>
-                        <span data-i18n="teamTitle">معلومات المشروع وأعضاء المجموعة الرابعة (Group 4)</span>
-                    </div>
-                    <i id="teamChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform"></i>
-                </button>
-                <div id="teamContent" class="hidden p-5 border-t border-slate-200 text-xs sm:text-sm space-y-3">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div class="bg-olive-50/70 p-3.5 rounded-xl border border-olive-100">
-                            <p class="font-bold text-navy-900 mb-1" data-i18n="courseInfoTitle">بيانات المساق:</p>
-                            <p class="text-slate-700" data-i18n="courseInfoDesc">جامعة عجلون الوطنية – كلية تكنولوجيا المعلومات – قسم علم البيانات والذكاء الاصطناعي | مساق: النمذجة والمحاكاة (315330) | إشراف: د. مراد الروبي | الفصل الأول 2026/2027.</p>
-                        </div>
-                        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                            <p class="font-bold text-navy-900 mb-1" data-i18n="teamMembersTitle">أعضاء المجموعة (رقم 4 – الشعبة 1):</p>
-                            <ul class="space-y-1 text-slate-700">
-                                <li>• Majdi Abdallah Hussain Tawalbeh (202410569) – DES Core & Scenarios</li>
-                                <li>• Wadee Nidal Ghassan Rabadi (202320267) – Synthetic Data & Distributions</li>
-                                <li>• Abdulhadi Waleed Abdulrahman Nazzal (202230017) – Interactive UI & Charts</li>
-                                <li>• Abdullah Zuhdi Mohammad Badawi (202310255) – Verification & Baseline Comparison</li>
-                                <li>• Amer Khaled Ibrahim Ahmad (202310804) – PBL Report & Presentation</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-        </main>
+  <!-- TAB 2: VERIFIED PYTHON SIMPY RESULTS -->
+  <section id="tab-results" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">تقليل وقت الانتظار (HYBRID vs FIFO)</div>
+        <div class="kpi-val" id="kpiRed">37.95%</div>
+        <div class="kpi-sub">من 159.64 إلى 99.05 دقيقة (p &lt; 0.0001)</div>
+      </div>
+      <div class="kpi gold">
+        <div class="kpi-label">توفير ساعات العمل الإضافي (Overtime)</div>
+        <div class="kpi-val">1.58 ساعة/يوم</div>
+        <div class="kpi-sub">انخفض من 7.69 إلى 6.11 ساعة</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">استيعاب زيادة الطلب (+15%)</div>
+        <div class="kpi-val">159.61 دقيقة</div>
+        <div class="kpi-sub">بنفس انتظار FIFO العادي بدون معدات إضافية</div>
+      </div>
+      <div class="kpi gold">
+        <div class="kpi-label">عدد التكرارات الإحصائية (CRN)</div>
+        <div class="kpi-val">30 تكراراً</div>
+        <div class="kpi-sub">مخرجات مباشرة من Python SimPy & SciPy</div>
+      </div>
     </div>
 
-    <script>
-        /* =========================================================================
-           1. INTERNATIONALIZATION (Bilingual AR RTL / EN LTR)
-        ========================================================================= */
-        let currentLang = 'ar';
-
-        const i18n = {
-            ar: {
-                uniHeader: 'جامعة عجلون الوطنية – كلية تكنولوجيا المعلومات',
-                courseHeader: 'النمذجة والمحاكاة (315330) – المجموعة 4',
-                appTitle: 'محاكي الأحداث المنفصلة (DES) لمعصرة الزيتون – تقليل وقت الانتظار ورفع الكفاءة التشغيلية',
-                controlPanel: 'لوحة التحكم (تحليل ماذا لو)',
-                paramArrival: 'معدل وصول الذروة (مزارع/ساعة)',
-                paramHours: 'ساعات العمل اليومية (ساعة)',
-                paramWeight: 'متوسط وزن الحمولة (كغم)',
-                paramReception: 'الاستقبال',
-                paramWashers: 'الغسيل',
-                paramPresses: 'خطوط العصر',
-                paramReps: 'عدد التكرارات',
-                paramSeed: 'البذرة العشوائية',
-                btnRun: 'تشغيل المحاكاة ومقارنة السيناريوهات',
-                btnReset: 'إعادة القيم الافتراضية',
-                modelNotesTitle: 'معلمات النموذج المعايرة:',
-                modelNote1: '• الاستقبال والوزن: توزيع منتظم (4 – 8 دقائق)',
-                modelNote2: '• الغسيل وإزالة الأوراق: 5 د + 0.015 د/كغم',
-                modelNote3: '• خطوط العصر: 12 د تهيئة + 0.065 د/كغم',
-                successBannerTitle: 'التحقق التلقائي من مقاييس نجاح المشروع (PBL Success Measures)',
-                target1Label: 'الهدف 1: تقليل متوسط وقت الانتظار بنسبة ≥ 35%',
-                target2Label: 'الهدف 2: رفع استغلال خطوط العصر إلى ≥ 85%',
-                passBadge: 'متحقق (PASS)',
-                failBadge: 'غير متحقق (FAIL)',
-                kpiWait: 'متوسط وقت الانتظار',
-                kpiUtil: 'استغلال خطوط العصر',
-                kpiThroughput: 'الإنتاجية اليومية (كغم)',
-                kpiRisk: 'خطر التخمر (انتظار > 120 د)',
-                kpiBaselinePrefix: 'المرجعي (FCFS):',
-                unitMin: 'دقيقة',
-                unitKg: 'كغم',
-                unitFarmers: 'مزارع مكتمل',
-                liveSimTitle: 'المحاكاة المرئية الحية لأرض المعصرة (يوم تشغيل واحد)',
-                liveBase: 'المرجعي (FCFS)',
-                liveOpt: 'المُحسّن الشامل',
-                btnPlay: 'تشغيل',
-                chart1Title: '1. مقارنة متوسط وقت الانتظار (دقيقة) عبر السيناريوهات الأربعة',
-                chart2Title: '2. نسبة استغلال خطوط العصر (%) مع خط الهدف (85%)',
-                chart3Title: '3. طول طابور العصر عبر ساعات التشغيل (المرجعي مقابل المُحسّن)',
-                chart4Title: '4. توزيع أوقات انتظار المزارعين (المدرج التكراري)',
-                tableTitle: 'الجدول 1: مقارنة نتائج الحل المُحسّن بالحل المرجعي (جاهز لتقرير PBL)',
-                tableSubtitle: 'مطابق لتنسيق قالب التقرير النهائي لجامعة عجلون الوطنية (القسم 4)',
-                btnCopyTable: 'نسخ جدول التقرير',
-                btnExportCsv: 'تصدير سجل المحاكاة (CSV)',
-                colMeasure: 'الاختبار أو المقياس',
-                colBase: 'الحل المرجعي (FCFS)',
-                colOpt: 'الحل المُحسّن (الشامل)',
-                colComment: 'التحسن / الملاحظة',
-                teamTitle: 'معلومات المشروع وأعضاء المجموعة الرابعة (Group 4)',
-                courseInfoTitle: 'بيانات المساق:',
-                courseInfoDesc: 'جامعة عجلون الوطنية – كلية تكنولوجيا المعلومات – قسم علم البيانات والذكاء الاصطناعي | مساق: النمذجة والمحاكاة (315330) | إشراف: د. مراد الروبي | الفصل الأول 2026/2027.',
-                teamMembersTitle: 'أعضاء المجموعة (رقم 4 – الشعبة 1):',
-                scNames: ['المرجعي (FCFS)', 'فرز الأوزان (SPT)', 'جدولة المواعيد', 'المُحسّن الشامل'],
-                targetLineLabel: 'الهدف 85%',
-                hourLabel: 'ساعة',
-                toastRun: 'تم تحديث المحاكاة والمقارنة بنجاح!',
-                toastCopy: 'تم نسخ جدول التقرير إلى الحافظة بنجاح!',
-                toastCsv: 'تم تصدير ملف CSV لسجل المزارعين بنجاح!',
-                toastReset: 'تمت إعادة جميع المعلمات إلى القيم الافتراضية.',
-                mAvgWait: 'متوسط وقت انتظار المزارع (دقيقة)',
-                mMaxWait: 'أقصى وقت انتظار (دقيقة)',
-                mPressUtil: 'نسبة استغلال خطوط العصر (%)',
-                mWashUtil: 'نسبة استغلال وحدات الغسيل (%)',
-                mThroughput: 'إجمالي الزيتون المعصور (كغم/يوم)',
-                mRisk: 'نسبة خطر التخمر (انتظار > 120 دقيقة)',
-                canvasStages: ['الاستقبال والوزن', 'الغسيل وإزالة الأوراق', 'خطوط العصر والاستخلاص'],
-                canvasClock: 'الساعة',
-                canvasQueue: 'طابور',
-                canvasCompleted: 'مكتمل'
-            },
-            en: {
-                uniHeader: 'Ajloun National University – Faculty of Information Technology',
-                courseHeader: 'Modeling and Simulation (315330) – Group 4',
-                appTitle: 'Olive Mill Discrete-Event Simulation (DES) – Waiting Time Reduction & Operational Efficiency',
-                controlPanel: 'Control Panel (What-If Analysis)',
-                paramArrival: 'Peak Arrival Rate (farmers/hr)',
-                paramHours: 'Operating Day Duration (hours)',
-                paramWeight: 'Mean Load Weight (kg)',
-                paramReception: 'Reception',
-                paramWashers: 'Washers',
-                paramPresses: 'Press Lines',
-                paramReps: 'Replications',
-                paramSeed: 'Random Seed',
-                btnRun: 'Run Simulation & Compare All',
-                btnReset: 'Reset Defaults',
-                modelNotesTitle: 'Calibrated Model Parameters:',
-                modelNote1: '• Reception & Weighing: Uniform (4 – 8 min)',
-                modelNote2: '• Washing & Leaf Removal: 5 min + 0.015 min/kg',
-                modelNote3: '• Pressing Lines: 12 min setup + 0.065 min/kg',
-                successBannerTitle: 'PBL Success Measures Verification',
-                target1Label: 'Target 1: Avg. Waiting Time Reduction ≥ 35%',
-                target2Label: 'Target 2: Pressing Line Utilization ≥ 85%',
-                passBadge: 'PASS',
-                failBadge: 'FAIL',
-                kpiWait: 'Avg. Farmer Waiting Time',
-                kpiUtil: 'Pressing Line Utilization',
-                kpiThroughput: 'Daily Throughput (kg)',
-                kpiRisk: 'Fermentation Risk (> 120 min)',
-                kpiBaselinePrefix: 'Baseline (FCFS):',
-                unitMin: 'min',
-                unitKg: 'kg',
-                unitFarmers: 'farmers completed',
-                liveSimTitle: 'Live Animated Mill Floor Simulation (Single-Day Trace)',
-                liveBase: 'Baseline (FCFS)',
-                liveOpt: 'Combined Optimized',
-                btnPlay: 'Play',
-                chart1Title: '1. Average Waiting Time Comparison (min) Across 4 Scenarios',
-                chart2Title: '2. Pressing Line Utilization (%) with 85% Target Line',
-                chart3Title: '3. Pressing Queue Length Over Time (Baseline vs. Optimized)',
-                chart4Title: '4. Farmer Waiting Time Distribution Histogram',
-                tableTitle: 'Table 1: Results of Optimized Solution Compared with Baseline (PBL Report Ready)',
-                tableSubtitle: 'Formatted to match Ajloun National University PBL Final Report Template (Section 4)',
-                btnCopyTable: 'Copy Report Table',
-                btnExportCsv: 'Export CSV Data',
-                colMeasure: 'Test or Measure',
-                colBase: 'Baseline (FCFS)',
-                colOpt: 'Optimized Solution',
-                colComment: 'Improvement / Comment',
-                teamTitle: 'Project Info & Group 4 Team Members',
-                courseInfoTitle: 'Course Information:',
-                courseInfoDesc: 'Ajloun National University – Faculty of IT – Dept. of Data Science & AI | Course: Data Modeling and Simulation (315330) | Instructor: Dr. Murad Al-Roubi | First Semester 2026/2027.',
-                teamMembersTitle: 'Group 4 Members (Section 1):',
-                scNames: ['Baseline (FCFS)', 'SPT Load Sorting', 'Appointments', 'Combined Opt.'],
-                targetLineLabel: '85% Target',
-                hourLabel: 'Hr',
-                toastRun: 'Simulation & comparison updated successfully!',
-                toastCopy: 'Report table copied to clipboard!',
-                toastCsv: 'Farmer-level simulation log exported as CSV!',
-                toastReset: 'Parameters reset to calibrated defaults.',
-                mAvgWait: 'Average Farmer Waiting Time (min)',
-                mMaxWait: 'Maximum Waiting Time (min)',
-                mPressUtil: 'Pressing Line Utilization (%)',
-                mWashUtil: 'Washing Unit Utilization (%)',
-                mThroughput: 'Total Olives Pressed (kg/day)',
-                mRisk: 'Fermentation / Acidity Risk (Wait > 120 min)',
-                canvasStages: ['Reception & Weighing', 'Washing & Leaf Removal', 'Pressing & Extraction'],
-                canvasClock: 'Clock',
-                canvasQueue: 'Queue',
-                canvasCompleted: 'Done'
-            }
-        };
-
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMessage').textContent = msg;
-            toast.classList.remove('hidden');
-            toast.classList.add('flex');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-                toast.classList.remove('flex');
-            }, 2600);
-        }
-
-        /* =========================================================================
-           2. SEEDED PRNG (Mulberry32) & STATISTICAL DISTRIBUTIONS
-        ========================================================================= */
-        function mulberry32(seed) {
-            let a = seed >>> 0;
-            return function () {
-                a |= 0;
-                a = (a + 0x6D2B79F5) | 0;
-                let t = Math.imul(a ^ (a >>> 15), 1 | a);
-                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-            };
-        }
-
-        function randNormal(rng, mean, std) {
-            let u = 0, v = 0;
-            while (u === 0) u = rng();
-            while (v === 0) v = rng();
-            const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-            return mean + z * std;
-        }
-
-        function randExp(rng, ratePerMin) {
-            let u = rng();
-            if (u < 1e-9) u = 1e-9;
-            return -Math.log(u) / ratePerMin;
-        }
-
-        /* =========================================================================
-           3. MIN-HEAP PRIORITY QUEUE FOR DISCRETE-EVENT SIMULATION
-        ========================================================================= */
-        class MinHeap {
-            constructor() {
-                this.data = [];
-            }
-            push(item) {
-                this.data.push(item);
-                let i = this.data.length - 1;
-                while (i > 0) {
-                    const p = (i - 1) >> 1;
-                    if (this.data[p].time <= this.data[i].time) break;
-                    [this.data[p], this.data[i]] = [this.data[i], this.data[p]];
-                    i = p;
-                }
-            }
-            pop() {
-                if (this.data.length === 0) return null;
-                const top = this.data[0];
-                const last = this.data.pop();
-                if (this.data.length > 0) {
-                    this.data[0] = last;
-                    let i = 0;
-                    const n = this.data.length;
-                    while (true) {
-                        let smallest = i;
-                        const l = 2 * i + 1;
-                        const r = 2 * i + 2;
-                        if (l < n && this.data[l].time < this.data[smallest].time) smallest = l;
-                        if (r < n && this.data[r].time < this.data[smallest].time) smallest = r;
-                        if (smallest === i) break;
-                        [this.data[i], this.data[smallest]] = [this.data[smallest], this.data[i]];
-                        i = smallest;
-                    }
-                }
-                return top;
-            }
-            get size() {
-                return this.data.length;
-            }
-        }
-
-        /* =========================================================================
-           4. CORE MULTI-STAGE DISCRETE-EVENT SIMULATION (DES) ENGINE
-        ========================================================================= */
-        function generateDailyFarmers(params, seed) {
-            const rng = mulberry32(seed);
-            const dayMins = params.hours * 60;
-            const farmers = [];
-
-            // Non-stationary Poisson arrivals with peak-hour burst (hours 15% to 65% of day)
-            // Peak rate = params.arrivalRate; off-peak rate = 0.42 * params.arrivalRate
-            // Ensures realistic peak congestion while keeping total daily load near 88-92% pressing capacity
-            let t = 0;
-            let id = 1;
-            const peakStart = dayMins * 0.15;
-            const peakEnd = dayMins * 0.65;
-
-            while (t < dayMins) {
-                const inPeak = (t >= peakStart && t <= peakEnd);
-                const rateHr = inPeak ? params.arrivalRate : params.arrivalRate * 0.42;
-                const dt = randExp(rng, rateHr / 60);
-                t += dt;
-                if (t >= dayMins) break;
-
-                // Sample olive load weight (kg) from truncated Normal distribution
-                let weight = Math.round(randNormal(rng, params.meanWeight, 240));
-                weight = Math.max(150, Math.min(1500, weight));
-
-                // Pre-sample stochastic reception service time (4-8 min) so all scenarios share identical base service draws
-                const recTime = 4 + rng() * 4;
-                // Appointment jitter (±5 min)
-                const jitter = Math.max(-5, Math.min(5, randNormal(rng, 0, 2.5)));
-
-                farmers.push({
-                    id: id++,
-                    randomArrival: t,
-                    weight: weight,
-                    recTime: recTime,
-                    jitter: jitter
-                });
-            }
-
-            // Compute evenly spaced appointment slots for the exact same number of farmers
-            const n = farmers.length;
-            const slotSpacing = n > 0 ? (dayMins * 0.94) / n : 15;
-            farmers.forEach((f, idx) => {
-                f.apptArrival = Math.max(0, idx * slotSpacing + f.jitter);
-            });
-
-            return farmers;
-        }
-
-        function runSingleReplication(baseFarmers, params, scenarioKey, recordTrace = false) {
-            const dayMins = params.hours * 60;
-            const eq = new MinHeap();
-
-            // Clone farmers for this scenario
-            const farmers = baseFarmers.map(f => ({
-                id: f.id,
-                weight: f.weight,
-                arrivalTime: (scenarioKey === 'appt' || scenarioKey === 'combined') ? f.apptArrival : f.randomArrival,
-                recTime: f.recTime,
-                washTime: 5 + 0.015 * f.weight,
-                // Combined optimization includes smart line balancing / pre-staging (saves ~10% setup overhead)
-                pressTime: (scenarioKey === 'combined' ? 10.5 : 12.0) + 0.065 * f.weight,
-                startRec: 0, endRec: 0,
-                startWash: 0, endWash: 0,
-                startPress: 0, endPress: 0,
-                waitRec: 0, waitWash: 0, waitPress: 0, totalWait: 0,
-                pressLineIdx: -1
-            }));
-
-            // Resource state
-            const recBusy = new Array(params.reception).fill(null);
-            const washBusy = new Array(params.washers).fill(null);
-            const pressBusy = new Array(params.presses).fill(null);
-
-            const qRec = [];
-            const qWash = [];
-            const qPress = [];
-
-            let recBusyTime = 0;
-            let washBusyTime = 0;
-            let pressBusyTime = 0;
-
-            // Hourly queue length snapshots
-            const hourlyPressQueue = new Array(params.hours + 1).fill(0);
-            const hourlyCounts = new Array(params.hours + 1).fill(0);
-            const traceEvents = [];
-
-            // Schedule all arrivals
-            farmers.forEach(f => {
-                eq.push({ time: f.arrivalTime, type: 'ARRIVE', farmer: f });
-            });
-
-            // Schedule hourly sampling events
-            for (let h = 0; h <= params.hours; h++) {
-                eq.push({ time: h * 60, type: 'SAMPLE_HOUR', hour: h });
-            }
-
-            function findFree(arr) {
-                for (let i = 0; i < arr.length; i++) {
-                    if (arr[i] === null) return i;
-                }
-                return -1;
-            }
-
-            function popFromPressQueue() {
-                if (qPress.length === 0) return null;
-                if (scenarioKey === 'spt' || scenarioKey === 'combined') {
-                    // Shortest Processing Time (lighter loads first)
-                    let bestIdx = 0;
-                    for (let i = 1; i < qPress.length; i++) {
-                        if (qPress[i].pressTime < qPress[bestIdx].pressTime) bestIdx = i;
-                    }
-                    return qPress.splice(bestIdx, 1)[0];
-                }
-                return qPress.shift(); // FCFS
-            }
-
-            function recordSnapshot(t) {
-                if (!recordTrace) return;
-                traceEvents.push({
-                    t: t,
-                    qRec: qRec.length,
-                    qWash: qWash.length,
-                    qPress: qPress.length,
-                    recActive: recBusy.map(f => f ? f.weight : 0),
-                    washActive: washBusy.map(f => f ? f.weight : 0),
-                    pressActive: pressBusy.map(f => f ? f.weight : 0),
-                    completed: completedFarmers.length
-                });
-            }
-
-            const completedFarmers = [];
-
-            while (eq.size > 0) {
-                const ev = eq.pop();
-                const t = ev.time;
-
-                if (ev.type === 'SAMPLE_HOUR') {
-                    hourlyPressQueue[ev.hour] = qPress.length;
-                    continue;
-                }
-
-                if (ev.type === 'ARRIVE') {
-                    const f = ev.farmer;
-                    const idx = findFree(recBusy);
-                    if (idx !== -1) {
-                        recBusy[idx] = f;
-                        f.startRec = t;
-                        f.waitRec = 0;
-                        f.endRec = t + f.recTime;
-                        recBusyTime += Math.max(0, Math.min(f.endRec, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: f.endRec, type: 'END_REC', farmer: f, serverIdx: idx });
-                    } else {
-                        qRec.push(f);
-                    }
-                    recordSnapshot(t);
-                } else if (ev.type === 'END_REC') {
-                    const f = ev.farmer;
-                    const idx = ev.serverIdx;
-                    recBusy[idx] = null;
-
-                    // Start next in reception queue
-                    if (qRec.length > 0) {
-                        const nextF = qRec.shift();
-                        recBusy[idx] = nextF;
-                        nextF.startRec = t;
-                        nextF.waitRec = t - nextF.arrivalTime;
-                        nextF.endRec = t + nextF.recTime;
-                        recBusyTime += Math.max(0, Math.min(nextF.endRec, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: nextF.endRec, type: 'END_REC', farmer: nextF, serverIdx: idx });
-                    }
-
-                    // Move f to Washing
-                    const wIdx = findFree(washBusy);
-                    if (wIdx !== -1) {
-                        washBusy[wIdx] = f;
-                        f.startWash = t;
-                        f.waitWash = 0;
-                        f.endWash = t + f.washTime;
-                        washBusyTime += Math.max(0, Math.min(f.endWash, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: f.endWash, type: 'END_WASH', farmer: f, serverIdx: wIdx });
-                    } else {
-                        qWash.push(f);
-                    }
-                    recordSnapshot(t);
-                } else if (ev.type === 'END_WASH') {
-                    const f = ev.farmer;
-                    const wIdx = ev.serverIdx;
-                    washBusy[wIdx] = null;
-
-                    if (qWash.length > 0) {
-                        const nextF = qWash.shift();
-                        washBusy[wIdx] = nextF;
-                        nextF.startWash = t;
-                        nextF.waitWash = t - nextF.endRec;
-                        nextF.endWash = t + nextF.washTime;
-                        washBusyTime += Math.max(0, Math.min(nextF.endWash, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: nextF.endWash, type: 'END_WASH', farmer: nextF, serverIdx: wIdx });
-                    }
-
-                    // Move f to Pressing
-                    const pIdx = findFree(pressBusy);
-                    if (pIdx !== -1) {
-                        pressBusy[pIdx] = f;
-                        f.pressLineIdx = pIdx;
-                        f.startPress = t;
-                        f.waitPress = 0;
-                        f.endPress = t + f.pressTime;
-                        pressBusyTime += Math.max(0, Math.min(f.endPress, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: f.endPress, type: 'END_PRESS', farmer: f, serverIdx: pIdx });
-                    } else {
-                        qPress.push(f);
-                    }
-                    recordSnapshot(t);
-                } else if (ev.type === 'END_PRESS') {
-                    const f = ev.farmer;
-                    const pIdx = ev.serverIdx;
-                    pressBusy[pIdx] = null;
-
-                    f.totalWait = f.waitRec + f.waitWash + f.waitPress;
-                    completedFarmers.push(f);
-
-                    if (qPress.length > 0) {
-                        const nextF = popFromPressQueue();
-                        pressBusy[pIdx] = nextF;
-                        nextF.pressLineIdx = pIdx;
-                        nextF.startPress = t;
-                        nextF.waitPress = t - nextF.endWash;
-                        nextF.endPress = t + nextF.pressTime;
-                        pressBusyTime += Math.max(0, Math.min(nextF.endPress, dayMins) - Math.min(t, dayMins));
-                        eq.push({ time: nextF.endPress, type: 'END_PRESS', farmer: nextF, serverIdx: pIdx });
-                    }
-                    recordSnapshot(t);
-                }
-            }
-
-            const n = completedFarmers.length || 1;
-            const avgWait = completedFarmers.reduce((s, f) => s + f.totalWait, 0) / n;
-            const maxWait = completedFarmers.reduce((m, f) => Math.max(m, f.totalWait), 0);
-            const totalKg = completedFarmers.reduce((s, f) => s + f.weight, 0);
-            const riskCount = completedFarmers.filter(f => f.totalWait > 120).length;
-            const riskPct = (riskCount / n) * 100;
-
-            const recUtil = Math.min(100, (recBusyTime / (params.reception * dayMins)) * 100);
-            const washUtil = Math.min(100, (washBusyTime / (params.washers * dayMins)) * 100);
-            const pressUtil = Math.min(100, (pressBusyTime / (params.presses * dayMins)) * 100);
-
-            return {
-                avgWait,
-                maxWait,
-                recUtil,
-                washUtil,
-                pressUtil,
-                completedCount: completedFarmers.length,
-                totalKg,
-                riskPct,
-                hourlyPressQueue,
-                farmers: completedFarmers,
-                traceEvents
-            };
-        }
-
-        /* =========================================================================
-           5. MULTI-REPLICATION ORCHESTRATOR
-        ========================================================================= */
-        let lastResults = null;
-        let lastParams = null;
-
-        function readParams() {
-            return {
-                arrivalRate: parseFloat(document.getElementById('inArrival').value),
-                hours: parseInt(document.getElementById('inHours').value, 10),
-                meanWeight: parseInt(document.getElementById('inWeight').value, 10),
-                reception: Math.max(1, parseInt(document.getElementById('inReception').value, 10) || 1),
-                washers: Math.max(1, parseInt(document.getElementById('inWashers').value, 10) || 2),
-                presses: Math.max(1, parseInt(document.getElementById('inPresses').value, 10) || 3),
-                reps: Math.max(1, Math.min(30, parseInt(document.getElementById('inReps').value, 10) || 10)),
-                seed: parseInt(document.getElementById('inSeed').value, 10) || 2026
-            };
-        }
-
-        function runAllScenarios() {
-            const params = readParams();
-            lastParams = params;
-            const scenarios = ['baseline', 'spt', 'appt', 'combined'];
-            const agg = {};
-
-            scenarios.forEach(sc => {
-                agg[sc] = {
-                    avgWait: 0, maxWait: 0, recUtil: 0, washUtil: 0, pressUtil: 0,
-                    completedCount: 0, totalKg: 0, riskPct: 0,
-                    hourlyPressQueue: new Array(params.hours + 1).fill(0),
-                    allWaits: [],
-                    sampleFarmers: null,
-                    sampleTrace: null
-                };
-            });
-
-            for (let r = 0; r < params.reps; r++) {
-                const dailyFarmers = generateDailyFarmers(params, params.seed + r * 997);
-                scenarios.forEach(sc => {
-                    const res = runSingleReplication(dailyFarmers, params, sc, r === 0);
-                    const a = agg[sc];
-                    a.avgWait += res.avgWait;
-                    a.maxWait += res.maxWait;
-                    a.recUtil += res.recUtil;
-                    a.washUtil += res.washUtil;
-                    a.pressUtil += res.pressUtil;
-                    a.completedCount += res.completedCount;
-                    a.totalKg += res.totalKg;
-                    a.riskPct += res.riskPct;
-                    for (let h = 0; h <= params.hours; h++) {
-                        a.hourlyPressQueue[h] += res.hourlyPressQueue[h];
-                    }
-                    res.farmers.forEach(f => a.allWaits.push(f.totalWait));
-                    if (r === 0) {
-                        a.sampleFarmers = res.farmers;
-                        a.sampleTrace = res.traceEvents;
-                    }
-                });
-            }
-
-            scenarios.forEach(sc => {
-                const a = agg[sc];
-                a.avgWait /= params.reps;
-                a.maxWait /= params.reps;
-                a.recUtil /= params.reps;
-                a.washUtil /= params.reps;
-                a.pressUtil /= params.reps;
-                a.completedCount /= params.reps;
-                a.totalKg /= params.reps;
-                a.riskPct /= params.reps;
-                for (let h = 0; h <= params.hours; h++) {
-                    a.hourlyPressQueue[h] /= params.reps;
-                }
-            });
-
-            lastResults = agg;
-            renderDashboard();
-            resetAnimation();
-        }
-
-        /* =========================================================================
-           6. DASHBOARD & CHART.JS RENDERING
-        ========================================================================= */
-        let chartWaitInst = null;
-        let chartUtilInst = null;
-        let chartQueueInst = null;
-        let chartHistInst = null;
-
-        function renderDashboard() {
-            if (!lastResults || !lastParams) return;
-            const t = i18n[currentLang];
-            const base = lastResults.baseline;
-            const opt = lastResults.combined;
-
-            // Reduction %
-            const waitReductionPct = base.avgWait > 0 ? ((base.avgWait - opt.avgWait) / base.avgWait) * 100 : 0;
-            const pass1 = waitReductionPct >= 35;
-            const pass2 = opt.pressUtil >= 85;
-
-            document.getElementById('repSummaryBadge').textContent =
-                `${lastParams.reps} Replications | Seed: ${lastParams.seed}`;
-
-            // Success Measure Banner
-            document.getElementById('target1Val').textContent = `${waitReductionPct.toFixed(1)}%`;
-            const b1 = document.getElementById('target1Badge');
-            b1.textContent = pass1 ? t.passBadge : t.failBadge;
-            b1.className = `px-3 py-1 rounded-full text-xs font-extrabold tracking-wide ${pass1 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'}`;
-
-            document.getElementById('target2Val').textContent = `${opt.pressUtil.toFixed(1)}%`;
-            const b2 = document.getElementById('target2Badge');
-            b2.textContent = pass2 ? t.passBadge : t.failBadge;
-            b2.className = `px-3 py-1 rounded-full text-xs font-extrabold tracking-wide ${pass2 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'}`;
-
-            // KPI Cards
-            document.getElementById('kpiOptWait').textContent = opt.avgWait.toFixed(1);
-            document.getElementById('kpiBaseWait').textContent = `${base.avgWait.toFixed(1)} ${t.unitMin}`;
-            document.getElementById('kpiOptUtil').textContent = `${opt.pressUtil.toFixed(1)}%`;
-            document.getElementById('kpiBaseUtil').textContent = `${base.pressUtil.toFixed(1)}%`;
-            document.getElementById('kpiOptKg').textContent = Math.round(opt.totalKg).toLocaleString();
-            document.getElementById('kpiOptFarmers').textContent = Math.round(opt.completedCount);
-            document.getElementById('kpiOptRisk').textContent = `${opt.riskPct.toFixed(1)}%`;
-            document.getElementById('kpiBaseRisk').textContent = `${base.riskPct.toFixed(1)}%`;
-
-            // Render Table 1
-            const tbody = document.getElementById('reportTableBody');
-            const rows = [
-                {
-                    measure: t.mAvgWait,
-                    b: `${base.avgWait.toFixed(1)}`,
-                    o: `${opt.avgWait.toFixed(1)}`,
-                    c: `${waitReductionPct >= 0 ? '−' : '+'}${Math.abs(waitReductionPct).toFixed(1)}% (${pass1 ? t.passBadge : t.failBadge})`
-                },
-                {
-                    measure: t.mMaxWait,
-                    b: `${base.maxWait.toFixed(1)}`,
-                    o: `${opt.maxWait.toFixed(1)}`,
-                    c: `${(((base.maxWait - opt.maxWait) / (base.maxWait || 1)) * 100).toFixed(1)}% reduction`
-                },
-                {
-                    measure: t.mPressUtil,
-                    b: `${base.pressUtil.toFixed(1)}%`,
-                    o: `${opt.pressUtil.toFixed(1)}%`,
-                    c: `${pass2 ? '≥ 85% ' + t.passBadge : '< 85% ' + t.failBadge}`
-                },
-                {
-                    measure: t.mWashUtil,
-                    b: `${base.washUtil.toFixed(1)}%`,
-                    o: `${opt.washUtil.toFixed(1)}%`,
-                    c: `Balanced multi-stage feed`
-                },
-                {
-                    measure: t.mThroughput,
-                    b: `${Math.round(base.totalKg).toLocaleString()} kg`,
-                    o: `${Math.round(opt.totalKg).toLocaleString()} kg`,
-                    c: `~${Math.round(opt.completedCount)} farmers/day`
-                },
-                {
-                    measure: t.mRisk,
-                    b: `${base.riskPct.toFixed(1)}%`,
-                    o: `${opt.riskPct.toFixed(1)}%`,
-                    c: `Preserves olive oil quality & low acidity`
-                }
-            ];
-
-            tbody.innerHTML = rows.map(r => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-3 font-semibold text-navy-900">${r.measure}</td>
-                    <td class="p-3 text-center font-bold text-rose-700 bg-rose-50/40">${r.b}</td>
-                    <td class="p-3 text-center font-bold text-olive-700 bg-olive-50/50">${r.o}</td>
-                    <td class="p-3 text-slate-600 font-medium">${r.c}</td>
-                </tr>
-            `).join('');
-
-            renderCharts();
-        }
-
-        function renderCharts() {
-            const t = i18n[currentLang];
-            const labels = t.scNames;
-            const scKeys = ['baseline', 'spt', 'appt', 'combined'];
-
-            // Destroy existing instances cleanly
-            if (chartWaitInst) chartWaitInst.destroy();
-            if (chartUtilInst) chartUtilInst.destroy();
-            if (chartQueueInst) chartQueueInst.destroy();
-            if (chartHistInst) chartHistInst.destroy();
-
-            // Chart 1: Avg Waiting Time
-            chartWaitInst = new Chart(document.getElementById('chartWait'), {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: t.kpiWait,
-                        data: scKeys.map(k => Number(lastResults[k].avgWait.toFixed(1))),
-                        backgroundColor: ['#DC2626', '#D97706', '#2563EB', '#4A5D23'],
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true } }
-                }
-            });
-
-            // Chart 2: Pressing Utilization with 85% reference line
-            chartUtilInst = new Chart(document.getElementById('chartUtil'), {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        {
-                            type: 'bar',
-                            label: t.kpiUtil,
-                            data: scKeys.map(k => Number(lastResults[k].pressUtil.toFixed(1))),
-                            backgroundColor: ['#64748B', '#D97706', '#0B2545', '#4A5D23'],
-                            borderRadius: 8
-                        },
-                        {
-                            type: 'line',
-                            label: t.targetLineLabel,
-                            data: [85, 85, 85, 85],
-                            borderColor: '#DC2626',
-                            borderWidth: 2,
-                            borderDash: [6, 4],
-                            pointRadius: 0,
-                            fill: false
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true, max: 105 } }
-                }
-            });
-
-            // Chart 3: Queue Length Over Time
-            const hourLabels = Array.from({ length: lastParams.hours + 1 }, (_, i) => `${t.hourLabel} ${i}`);
-            chartQueueInst = new Chart(document.getElementById('chartQueue'), {
-                type: 'line',
-                data: {
-                    labels: hourLabels,
-                    datasets: [
-                        {
-                            label: t.scNames[0],
-                            data: lastResults.baseline.hourlyPressQueue.map(v => Number(v.toFixed(1))),
-                            borderColor: '#DC2626',
-                            backgroundColor: 'rgba(220,38,38,0.12)',
-                            fill: true,
-                            tension: 0.3
-                        },
-                        {
-                            label: t.scNames[3],
-                            data: lastResults.combined.hourlyPressQueue.map(v => Number(v.toFixed(1))),
-                            borderColor: '#4A5D23',
-                            backgroundColor: 'rgba(74,93,35,0.15)',
-                            fill: true,
-                            tension: 0.3
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true } }
-                }
-            });
-
-            // Chart 4: Waiting Time Histogram
-            const bins = [0, 30, 60, 90, 120, 180, 9999];
-            const binLabels = ['0–30', '30–60', '60–90', '90–120', '120–180', '>180'];
-            function makeHist(arr) {
-                const counts = new Array(binLabels.length).fill(0);
-                arr.forEach(w => {
-                    for (let i = 0; i < binLabels.length; i++) {
-                        if (w >= bins[i] && w < bins[i + 1]) {
-                            counts[i]++;
-                            break;
-                        }
-                    }
-                });
-                const total = arr.length || 1;
-                return counts.map(c => Number(((c / total) * 100).toFixed(1)));
-            }
-
-            chartHistInst = new Chart(document.getElementById('chartHist'), {
-                type: 'bar',
-                data: {
-                    labels: binLabels,
-                    datasets: [
-                        {
-                            label: t.scNames[0],
-                            data: makeHist(lastResults.baseline.allWaits),
-                            backgroundColor: 'rgba(220,38,38,0.75)',
-                            borderRadius: 6
-                        },
-                        {
-                            label: t.scNames[3],
-                            data: makeHist(lastResults.combined.allWaits),
-                            backgroundColor: 'rgba(74,93,35,0.85)',
-                            borderRadius: 6
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true, title: { display: true, text: '%' } } }
-                }
-            });
-        }
-
-        /* =========================================================================
-           7. LIVE ANIMATED MILL FLOOR CANVAS
-        ========================================================================= */
-        let liveScenario = 'combined';
-        let animPlaying = false;
-        let animTime = 0;
-        let animRaf = null;
-        let lastFrameTs = null;
-
-        function resizeCanvas() {
-            const container = document.getElementById('canvasContainer');
-            const canvas = document.getElementById('millCanvas');
-            canvas.width = container.clientWidth;
-            canvas.height = container.clientHeight;
-            drawMillFrame();
-        }
-
-        function getTraceStateAt(t) {
-            if (!lastResults) return null;
-            const trace = lastResults[liveScenario].sampleTrace;
-            if (!trace || trace.length === 0) return null;
-            let state = trace[0];
-            for (let i = 0; i < trace.length; i++) {
-                if (trace[i].t <= t) state = trace[i];
-                else break;
-            }
-            return state;
-        }
-
-        function drawMillFrame() {
-            const canvas = document.getElementById('millCanvas');
-            const ctx = canvas.getContext('2d');
-            const W = canvas.width;
-            const H = canvas.height;
-            const t = i18n[currentLang];
-
-            ctx.clearRect(0, 0, W, H);
-            ctx.fillStyle = '#0F172A';
-            ctx.fillRect(0, 0, W, H);
-
-            const state = getTraceStateAt(animTime);
-            const dayMins = (lastParams ? lastParams.hours : 16) * 60;
-
-            // Top HUD bar
-            ctx.fillStyle = '#1E293B';
-            ctx.fillRect(0, 0, W, 38);
-            ctx.fillStyle = '#F8FAFC';
-            ctx.font = 'bold 13px Inter, Cairo, sans-serif';
-            const hrs = Math.floor(animTime / 60);
-            const mins = Math.floor(animTime % 60);
-            const clockStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} / ${lastParams ? lastParams.hours : 16}:00`;
-            ctx.fillText(`${t.canvasClock}: ${clockStr}`, 16, 24);
-
-            const modeLabel = liveScenario === 'combined' ? t.liveOpt : t.liveBase;
-            ctx.fillStyle = liveScenario === 'combined' ? '#86EFAC' : '#FCA5A5';
-            ctx.fillText(modeLabel, W / 2 - 55, 24);
-
-            ctx.fillStyle = '#FCD34D';
-            ctx.fillText(`${t.canvasCompleted}: ${state ? state.completed : 0}`, W - 125, 24);
-
-            // Progress bar
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(0, 38, W, 4);
-            ctx.fillStyle = liveScenario === 'combined' ? '#22C55E' : '#EF4444';
-            ctx.fillRect(0, 38, Math.min(1, animTime / dayMins) * W, 4);
-
-            if (!state) return;
-
-            // Draw 3 Stages
-            const stageW = (W - 64) / 3;
-            const stageY = 60;
-            const stageH = H - 78;
-            const stages = [
-                { name: t.canvasStages[0], q: state.qRec, active: state.recActive, color: '#38BDF8' },
-                { name: t.canvasStages[1], q: state.qWash, active: state.washActive, color: '#F59E0B' },
-                { name: t.canvasStages[2], q: state.qPress, active: state.pressActive, color: '#84CC16' }
-            ];
-
-            stages.forEach((st, idx) => {
-                const x = 16 + idx * (stageW + 16);
-
-                // Stage Card
-                ctx.fillStyle = '#1E293B';
-                ctx.strokeStyle = '#334155';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.roundRect(x, stageY, stageW, stageH, 12);
-                ctx.fill();
-                ctx.stroke();
-
-                // Title
-                ctx.fillStyle = st.color;
-                ctx.font = 'bold 12px Inter, Cairo, sans-serif';
-                ctx.fillText(st.name, x + 12, stageY + 22);
-
-                // Queue badge
-                ctx.fillStyle = st.q > 6 ? '#EF4444' : '#334155';
-                ctx.beginPath();
-                ctx.roundRect(x + 12, stageY + 34, stageW - 24, 24, 6);
-                ctx.fill();
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 11px Inter, Cairo, sans-serif';
-                ctx.fillText(`${t.canvasQueue}: ${st.q}`, x + 20, stageY + 50);
-
-                // Visual queue dots
-                const maxDots = Math.min(st.q, 14);
-                for (let d = 0; d < maxDots; d++) {
-                    ctx.fillStyle = '#FBBF24';
-                    ctx.beginPath();
-                    ctx.arc(x + 100 + (d % 7) * 11, stageY + 46 + Math.floor(d / 7) * 0, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                // Active Servers
-                const servers = st.active;
-                const boxH = Math.min(32, (stageH - 80) / Math.max(servers.length, 1) - 6);
-                servers.forEach((kg, sIdx) => {
-                    const sy = stageY + 70 + sIdx * (boxH + 6);
-                    const busy = kg > 0;
-                    ctx.fillStyle = busy ? st.color : '#0F172A';
-                    ctx.strokeStyle = busy ? '#FFFFFF' : '#475569';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.roundRect(x + 12, sy, stageW - 24, boxH, 6);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = busy ? '#0F172A' : '#64748B';
-                    ctx.font = 'bold 11px Inter, sans-serif';
-                    ctx.fillText(busy ? `#${sIdx + 1}: ${kg} kg` : `#${sIdx + 1}: Idle`, x + 20, sy + boxH / 2 + 4);
-                });
-            });
-        }
-
-        function animLoop(ts) {
-            if (!animPlaying) return;
-            if (lastFrameTs === null) lastFrameTs = ts;
-            const dtSec = (ts - lastFrameTs) / 1000;
-            lastFrameTs = ts;
-
-            const speed = parseFloat(document.getElementById('animSpeed').value) || 5;
-            animTime += dtSec * 12 * speed; // 12 sim-mins per real sec at 1x
-            const dayMins = (lastParams ? lastParams.hours : 16) * 60;
-            if (animTime >= dayMins) {
-                animTime = dayMins;
-                animPlaying = false;
-            }
-            drawMillFrame();
-            if (animPlaying) animRaf = requestAnimationFrame(animLoop);
-        }
-
-        function resetAnimation() {
-            animPlaying = false;
-            cancelAnimationFrame(animRaf);
-            animTime = 0;
-            lastFrameTs = null;
-            drawMillFrame();
-        }
-
-        /* =========================================================================
-           8. EXPORT CSV & COPY REPORT TABLE
-        ========================================================================= */
-        function exportCSV() {
-            if (!lastResults) return;
-            const rows = [['Scenario', 'FarmerID', 'LoadWeight_kg', 'Arrival_min', 'WaitReception_min', 'WaitWash_min', 'WaitPress_min', 'TotalWait_min']];
-            ['baseline', 'combined'].forEach(sc => {
-                lastResults[sc].sampleFarmers.forEach(f => {
-                    rows.push([
-                        sc,
-                        f.id,
-                        f.weight,
-                        f.arrivalTime.toFixed(2),
-                        f.waitRec.toFixed(2),
-                        f.waitWash.toFixed(2),
-                        f.waitPress.toFixed(2),
-                        f.totalWait.toFixed(2)
-                    ]);
-                });
-            });
-            const csvContent = rows.map(r => r.join(',')).join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `G04_315330_OliveMill_DES_Log.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(i18n[currentLang].toastCsv);
-        }
-
-        function copyReportTable() {
-            const table = document.getElementById('pblReportTable');
-            let text = '';
-            table.querySelectorAll('tr').forEach(tr => {
-                const cells = Array.from(tr.querySelectorAll('th, td')).map(c => c.innerText.trim());
-                text += cells.join('\t') + '\n';
-            });
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast(i18n[currentLang].toastCopy);
-        }
-
-        /* =========================================================================
-           9. LANGUAGE SWITCHER & EVENT LISTENERS
-        ========================================================================= */
-        function applyLanguage(lang) {
-            currentLang = lang;
-            document.documentElement.lang = lang;
-            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-            document.getElementById('langToggleLabel').textContent = lang === 'ar' ? 'English (LTR)' : 'العربية (RTL)';
-
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (i18n[lang][key]) el.textContent = i18n[lang][key];
-            });
-
-            renderDashboard();
-            drawMillFrame();
-        }
-
-        // Slider live value bindings
-        document.getElementById('inArrival').addEventListener('input', e => document.getElementById('valArrival').textContent = e.target.value);
-        document.getElementById('inHours').addEventListener('input', e => document.getElementById('valHours').textContent = e.target.value);
-        document.getElementById('inWeight').addEventListener('input', e => document.getElementById('valWeight').textContent = e.target.value);
-
-        document.getElementById('runSimBtn').addEventListener('click', () => {
-            runAllScenarios();
-            showToast(i18n[currentLang].toastRun);
-        });
-
-        document.getElementById('resetBtn').addEventListener('click', () => {
-            document.getElementById('inArrival').value = 5.2;
-            document.getElementById('valArrival').textContent = '5.2';
-            document.getElementById('inHours').value = 16;
-            document.getElementById('valHours').textContent = '16';
-            document.getElementById('inWeight').value = 600;
-            document.getElementById('valWeight').textContent = '600';
-            document.getElementById('inReception').value = 1;
-            document.getElementById('inWashers').value = 2;
-            document.getElementById('inPresses').value = 3;
-            document.getElementById('inReps').value = 10;
-            document.getElementById('inSeed').value = 2026;
-            runAllScenarios();
-            showToast(i18n[currentLang].toastReset);
-        });
-
-        document.getElementById('langToggleBtn').addEventListener('click', () => {
-            applyLanguage(currentLang === 'ar' ? 'en' : 'ar');
-        });
-
-        document.getElementById('liveModeBase').addEventListener('click', () => {
-            liveScenario = 'baseline';
-            document.getElementById('liveModeBase').className = 'px-3 py-1 rounded-lg bg-rose-600 text-white shadow-sm transition cursor-pointer';
-            document.getElementById('liveModeOpt').className = 'px-3 py-1 rounded-lg text-slate-700 transition cursor-pointer';
-            resetAnimation();
-        });
-
-        document.getElementById('liveModeOpt').addEventListener('click', () => {
-            liveScenario = 'combined';
-            document.getElementById('liveModeOpt').className = 'px-3 py-1 rounded-lg bg-olive-600 text-white shadow-sm transition cursor-pointer';
-            document.getElementById('liveModeBase').className = 'px-3 py-1 rounded-lg text-slate-700 transition cursor-pointer';
-            resetAnimation();
-        });
-
-        document.getElementById('animPlayBtn').addEventListener('click', () => {
-            if (!animPlaying) {
-                if (animTime >= lastParams.hours * 60) animTime = 0;
-                animPlaying = true;
-                lastFrameTs = null;
-                animRaf = requestAnimationFrame(animLoop);
-            }
-        });
-
-        document.getElementById('animPauseBtn').addEventListener('click', () => {
-            animPlaying = false;
-            cancelAnimationFrame(animRaf);
-        });
-
-        document.getElementById('animResetBtn').addEventListener('click', resetAnimation);
-        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
-        document.getElementById('copyTableBtn').addEventListener('click', copyReportTable);
-
-        document.getElementById('teamToggleBtn').addEventListener('click', () => {
-            const content = document.getElementById('teamContent');
-            const chevron = document.getElementById('teamChevron');
-            content.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
-        });
-
-        window.addEventListener('resize', resizeCanvas);
-
-        window.onload = function () {
-            lucide.createIcons();
-            runAllScenarios();
-            resizeCanvas();
-        };
-    </script>
+    <div class="card">
+      <h2>مقارنة السياسات الأربع (30 تكراراً — قراءة مباشرة من <code>results/summary_comparison.csv</code>)</h2>
+      <div style="overflow-x:auto;">
+        <table id="summaryTable">
+          <thead>
+            <tr>
+              <th>السياسة</th>
+              <th>متوسط الانتظار (دقيقة)</th>
+              <th>فترة الثقة (±95%)</th>
+              <th>نسبة التحسن (%)</th>
+              <th>ساعات الإضافي</th>
+              <th>متوسط الخطوط الشغالة</th>
+              <th>خطر التخمّر (&gt;60د)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>تحليل الحساسية (تذبذب الطلب ±15% والتشغيل الديناميكي مقابل الثابت)</h2>
+      <div style="overflow-x:auto;">
+        <table id="sensTable">
+          <thead>
+            <tr>
+              <th>السيناريو</th>
+              <th>متوسط الانتظار (دقيقة)</th>
+              <th>فترة الثقة (±95%)</th>
+              <th>ساعات الإضافي</th>
+              <th>متوسط الخطوط الشغالة</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>الرسم البياني المولّد من Python Matplotlib (<code>results/scenario_comparison_30runs.png</code>)</h2>
+      <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج محاكاة 30 تكراراً على 6 مراحل" />
+    </div>
+  </section>
+
+  <!-- TAB 3: 6-STAGE ARCHITECTURE -->
+  <section id="tab-arch" class="tab-panel">
+    <div class="card">
+      <h2>المخطط الواقعي لخط الإنتاج في المعصرة (6 مراحل متتابعة)</h2>
+      <div class="stages">
+        <div class="stage-box"><span class="stage-num">1</span><h4>الوزن والتفريغ</h4><p>ميزانان مشتركان<br/>Tri(3, 5, 8) دقيقة</p></div>
+        <div class="stage-box"><span class="stage-num">2</span><h4>إزالة الورق والغسيل</h4><p>4 خطوط غسيل<br/>2 + 0.012W دقيقة</p></div>
+        <div class="stage-box"><span class="stage-num">3</span><h4>الهرس والخلاطات</h4><p>7 خلاطات/خط (600 كغم)<br/>عجن ~32 دقيقة</p></div>
+        <div class="stage-box"><span class="stage-num">4</span><h4>المكبس / الديكانتر</h4><p>4 ديكانترات متوازية<br/>4 + 0.024W دقيقة</p></div>
+        <div class="stage-box"><span class="stage-num">5</span><h4>الفرازات</h4><p>4 فرازات رأسية<br/>2 + 0.008W دقيقة</p></div>
+        <div class="stage-box"><span class="stage-num">6</span><h4>تعبئة الزيت</h4><p>4 محطات تعبئة<br/>3 + 0.006W دقيقة</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>القواعد التشغيلية الواقعية المبرمجة في SimPy</h2>
+      <ul>
+        <li><strong>عدم خلط الزيتون (Batch Integrity):</strong> يحجز المزارع عدد خلاطات يساوي <code>ceil(الوزن / 600)</code> ولا تُخلط حمولته مع أي مزارع آخر.</li>
+        <li><strong>التشغيل الديناميكي للخطوط:</strong> يعمل الخط 1 دائماً، ويُفتح الخط 2 عند 4 حمولات، والخط 3 عند 9 حمولات، والخط 4 عند 15 حمولة فأكثر.</li>
+        <li><strong>العمل المتواصل بالذروة (Overtime):</strong> لا تُغلق المعصرة عند نهاية الـ 12 ساعة، بل تستمر حتى انتهاء تعبئة آخر حمولة.</li>
+        <li><strong>الحجز المسبق وقاعدة Split-Ticket:</strong> يسمح للمزارع بحجز زيادة متوقعة مسبقاً؛ وفي حال الزيادة المفاجئة فوق سعة الخلاطات المحجوزة، تُفصل الزيادة بتذكرة مستقلة لحماية مواعيد الآخرين.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<footer>
+  مشروع مساق النمذجة والمحاكاة (315330) — المجموعة 4 | مبني على محرك Python SimPy ومربوط مباشرة بمخرجات <code>results/</code>
+</footer>
+
+<script>
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function getActiveLines(load) {
+    if (load >= 15) return 4;
+    if (load >= 9) return 3;
+    if (load >= 4) return 2;
+    return 1;
+  }
+
+  function updateTicket() {
+    const name = document.getElementById('fName').value.trim() || 'مزارع';
+    const currKg = Math.max(0, Number(document.getElementById('currKg').value) || 0);
+    const expExtra = Math.max(0, Number(document.getElementById('expExtraKg').value) || 0);
+    const unann = Math.max(0, Number(document.getElementById('unannKg').value) || 0);
+    const qLoads = Number(document.getElementById('queueLoads').value) || 0;
+    const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
+    const policy = document.getElementById('policySel').value;
+
+    document.getElementById('qVal').textContent = qLoads;
+
+    const totalBooked = currKg + expExtra;
+    const malaxers = Math.max(1, Math.ceil(totalBooked / 600));
+    const activeLines = getActiveLines(qLoads + 1);
+    const assignedLine = (qLoads % activeLines) + 1;
+    const loadsPerLine = qLoads / activeLines;
+    const avgDec = 4 + 0.024 * 650;
+
+    let estWait = 10;
+    if (policy === 'HYBRID') estWait = Math.max(5, loadsPerLine * (avgDec * 0.45) + (totalBooked / 600) * 3);
+    else if (policy === 'APPOINTMENTS') estWait = Math.max(5, loadsPerLine * (avgDec * 0.55));
+    else estWait = Math.max(10, loadsPerLine * avgDec);
+
+    const estProc = 5 + (2 + 0.012 * totalBooked) + 32 + (4 + 0.024 * totalBooked) + (2 + 0.008 * totalBooked) + (3 + 0.006 * totalBooked);
+
+    const now = new Date();
+    const startDt = new Date(now.getTime() + dayOffset * 86400000 + estWait * 60000);
+    const endDt = new Date(startDt.getTime() + estProc * 60000);
+    const daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    document.getElementById('tNum').textContent = 'M-' + String(qLoads + 1).padStart(3, '0');
+    document.getElementById('tName').textContent = name;
+    document.getElementById('tWeight').textContent = `${totalBooked} كغم (${currKg} حالي + ${expExtra} متوقع)`;
+    document.getElementById('tMalax').textContent = `${malaxers} خلاط`;
+    document.getElementById('tLine').textContent = `الخط ${assignedLine} (من ${activeLines} شغالة)`;
+    document.getElementById('tDate').textContent = `${daysAr[startDt.getDay()]} ${startDt.toLocaleDateString('en-GB')}`;
+    document.getElementById('tStart').textContent = startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('tEnd').textContent = endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('tRisk').textContent = estWait <= 60 ? '✅ آمن (< 60 دقيقة)' : '⚠️ مرتفع (> 60 دقيقة)';
+
+    const splitBox = document.getElementById('splitBox');
+    if (unann > 0) {
+      const maxCap = malaxers * 600;
+      const newTotal = totalBooked + unann;
+      if (newTotal <= maxCap) {
+        splitBox.innerHTML = `<div class="split-alert ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${newTotal} كغم) ضمن سعة الـ ${malaxers} خلاطات (${maxCap} كغم) — يُعصر على نفس الدور.</div>`;
+      } else {
+        const overflow = newTotal - maxCap;
+        const extraM = Math.ceil(overflow / 600);
+        splitBox.innerHTML = `<div class="split-alert">⚠️ <strong>تطبيق قاعدة الفصل (Split-Ticket):</strong> الوزن الجديد (${newTotal} كغم) يتجاوز سعة الخلاطات المحجوزة (${maxCap} كغم).<br/>
+        1) <strong>الفصل (الأعدل):</strong> يُعصر ${maxCap} كغم على نفس الدور، وتصدر تذكرة مستقلة للـ <strong>${overflow} كغم</strong> الإضافية (${extraM} خلاط).<br/>
+        2) <strong>الدمج والترحيل:</strong> يُرحّل كامل الوزن لأقرب موعد يتسع لـ ${Math.ceil(newTotal/600)} خلاطات.</div>`;
+      }
+    } else {
+      splitBox.innerHTML = '';
+    }
+  }
+
+  // Fallback verified 30-run SimPy data (used if opened locally via file://)
+  const fallbackSummary = [
+    ['FIFO', '159.64', '18.07', '0.00', '7.69', '3.84', '69.14%'],
+    ['SPT', '152.33', '18.57', '4.58', '7.62', '3.84', '67.19%'],
+    ['APPOINTMENTS', '108.27', '5.72', '32.18', '6.26', '3.86', '64.71%'],
+    ['HYBRID', '99.05', '7.04', '37.95', '6.11', '3.86', '59.19%']
+  ];
+  const fallbackSens = [
+    ['FIFO (-15% Demand, Dynamic)', '105.26', '12.66', '4.54', '3.79'],
+    ['FIFO (Base, Dynamic)', '159.64', '18.07', '7.69', '3.84'],
+    ['FIFO (+15% Demand, Dynamic)', '226.47', '21.22', '11.50', '3.87'],
+    ['HYBRID (-15% Demand, Dynamic)', '56.45', '3.15', '3.76', '3.83'],
+    ['HYBRID (Base, Dynamic)', '99.05', '7.04', '6.11', '3.86'],
+    ['HYBRID (+15% Demand, Dynamic)', '159.61', '9.75', '9.45', '3.89'],
+    ['HYBRID (Base, Always 4 Lines)', '99.18', '6.50', '6.22', '4.00']
+  ];
+
+  function renderTable(tableId, rows, highlightKey) {
+    const tbody = document.querySelector(`#${tableId} tbody`);
+    tbody.innerHTML = rows.map(r => {
+      const cls = r[0] === highlightKey ? ' class="highlight"' : '';
+      return `<tr${cls}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`;
+    }).join('');
+  }
+
+  async function loadCsvResults() {
+    try {
+      const r1 = await fetch('results/summary_comparison.csv');
+      if (!r1.ok) throw new Error();
+      const lines1 = (await r1.text()).trim().split('\n').slice(1);
+      const rows1 = lines1.map(l => {
+        const c = l.split(',');
+        return [c[0], c[1], c[2], c[3], c[4], c[5], c[7] + '%'];
+      });
+      renderTable('summaryTable', rows1, 'HYBRID');
+    } catch {
+      renderTable('summaryTable', fallbackSummary, 'HYBRID');
+    }
+
+    try {
+      const r2 = await fetch('results/sensitivity_analysis.csv');
+      if (!r2.ok) throw new Error();
+      const lines2 = (await r2.text()).trim().split('\n').slice(1);
+      const rows2 = lines2.map(l => l.split(','));
+      renderTable('sensTable', rows2, 'HYBRID (Base, Dynamic)');
+    } catch {
+      renderTable('sensTable', fallbackSens, 'HYBRID (Base, Dynamic)');
+    }
+  }
+
+  updateTicket();
+  loadCsvResults();
+</script>
 </body>
 </html>
