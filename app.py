@@ -1,75 +1,140 @@
+import math
+from datetime import datetime, timedelta
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from olive_mill_simpy import run_simulation
+from olive_mill_simpy import run_simulation, estimate_farmer_ticket
 
-st.set_page_config(page_title="Olive Mill DES Simulator (G04)", layout="wide")
+st.set_page_config(page_title="Olive Mill 6-Stage DES & Queue System (G04)", layout="wide")
 
-st.title("🫒 Olive Mill Discrete-Event Simulation (DES) Dashboard")
-st.caption("Ajloun National University | Modeling and Simulation (315330) — Group 4")
+st.title("🫒 Olive Mill 6-Stage DES & Smart Queue System")
+st.caption("4 Production Lines × 7 Malaxers (600 kg each) | Dynamic Line Scaling | Continuous Peak Operation")
 
-# Sidebar controls
-st.sidebar.header("Simulation Parameters")
-policy = st.sidebar.selectbox("Scheduling Policy", ["FIFO", "SPT", "APPOINTMENTS", "HYBRID"], index=3)
-n_lines = st.sidebar.slider("Pressing Lines (c)", min_value=1, max_value=4, value=2)
-rate_mult = st.sidebar.slider("Demand Multiplier (Arrival Rate)", 0.70, 1.30, 1.00, 0.05)
-n_reps = st.sidebar.slider("Number of Replications (CRN)", 5, 30, 10)
+tab1, tab2 = st.tabs(["📊 Simulation & 6-Stage Analytics", "🎫 تذكرة الدور (Bank-Style Farmer Ticket)"])
 
-if st.sidebar.button("Run Simulation", type="primary"):
-    with st.spinner("Running SimPy discrete-event simulation..."):
-        fifo_runs, pol_runs = [], []
-        last_df = None
-        for s in range(300, 300 + n_reps):
-            f_sum, _ = run_simulation(seed=s, policy="FIFO", n_press_lines=2, rate_multiplier=rate_mult)
-            p_sum, df_det = run_simulation(seed=s, policy=policy, n_press_lines=n_lines, rate_multiplier=rate_mult)
-            fifo_runs.append(f_sum)
-            pol_runs.append(p_sum)
-            last_df = df_det
+# ================= TAB 1: SIMULATION =================
+with tab1:
+    st.sidebar.header("Simulation Parameters")
+    policy = st.sidebar.selectbox("Scheduling Policy", ["FIFO", "SPT", "APPOINTMENTS", "HYBRID"], index=3)
+    max_lines = st.sidebar.slider("Max Production Lines", 1, 4, 4)
+    malaxers_per_line = st.sidebar.slider("Malaxers per Line (600 kg each)", 4, 10, 7)
+    dynamic_scaling = st.sidebar.checkbox("Dynamic Line Activation (Scale by Pressure)", value=True)
+    rate_mult = st.sidebar.slider("Demand Multiplier", 0.70, 1.30, 1.00, 0.05)
+    n_reps = st.sidebar.slider("Replications (CRN)", 5, 30, 10)
 
-        df_f = pd.DataFrame(fifo_runs)
-        df_p = pd.DataFrame(pol_runs)
+    if st.sidebar.button("Run 6-Stage Simulation", type="primary"):
+        with st.spinner("Running 6-stage SimPy discrete-event simulation..."):
+            fifo_runs, pol_runs = [], []
+            last_df = None
+            for s in range(300, 300 + n_reps):
+                f_sum, _ = run_simulation(
+                    seed=s, policy="FIFO", max_lines=max_lines,
+                    malaxers_per_line=malaxers_per_line, rate_multiplier=rate_mult,
+                    dynamic_scaling=dynamic_scaling
+                )
+                p_sum, df_det = run_simulation(
+                    seed=s, policy=policy, max_lines=max_lines,
+                    malaxers_per_line=malaxers_per_line, rate_multiplier=rate_mult,
+                    dynamic_scaling=dynamic_scaling
+                )
+                p_sum["overtime_hours"] = max(0.0, (df_det["finish_time"].max() - 720.0) / 60.0)
+                fifo_runs.append(f_sum)
+                pol_runs.append(p_sum)
+                last_df = df_det
 
-        base_wait = df_f["avg_wait_min"].mean()
-        curr_wait = df_p["avg_wait_min"].mean()
-        reduction = ((base_wait - curr_wait) / base_wait) * 100.0
-        util = df_p["press_util_pct"].mean()
-        risk60 = df_p["pct_over_60m"].mean()
+            df_f = pd.DataFrame(fifo_runs)
+            df_p = pd.DataFrame(pol_runs)
 
-        # KPI Cards
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Avg Waiting Time", f"{curr_wait:.2f} min", f"{-reduction:+.1f}% vs FIFO")
-        c2.metric("Pressing Utilization", f"{util:.1f}%", "Target >= 85%")
-        c3.metric("Fermentation Risk (>60m)", f"{risk60:.1f}%")
-        c4.metric("Target Status (-35% Wait)", "PASS" if reduction >= 35 else "BELOW TARGET")
+            base_wait = df_f["avg_wait_min"].mean()
+            curr_wait = df_p["avg_wait_min"].mean()
+            reduction = ((base_wait - curr_wait) / base_wait) * 100.0
+            overtime_h = df_p["overtime_hours"].mean()
+            act_lines = df_p["avg_active_lines"].mean()
+            saving = df_p["energy_saving_pct"].mean()
 
-        # Charts
-        col1, col2 = st.columns(2)
-        with col1:
-            fig_hist = px.histogram(
-                last_df, x="total_wait", nbins=20,
-                title=f"Waiting Time Distribution (Last Seed, {policy})",
-                labels={"total_wait": "Total Waiting Time (min)"}
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Avg Waiting Time", f"{curr_wait:.1f} min", f"{-reduction:+.1f}% vs FIFO")
+            c2.metric("Overtime Needed", f"{overtime_h:.2f} hrs", "Continuous until last load")
+            c3.metric("Avg Active Lines", f"{act_lines:.2f} / {max_lines}", f"{saving:.1f}% idle saving")
+            c4.metric("Fermentation Risk (>60m)", f"{df_p['pct_over_60m'].mean():.1f}%")
+
+            col1, col2 = st.columns(2)
+            with col1:
+                stage_means = pd.DataFrame({
+                    "Stage": ["1. Weigh", "2. Wash", "3. Malax", "4. Decanter", "5. Separator", "6. Filling"],
+                    "Avg Wait (min)": [
+                        last_df["wait_weigh"].mean(), last_df["wait_wash"].mean(),
+                        last_df["wait_malax"].mean(), last_df["wait_decanter"].mean(),
+                        last_df["wait_sep"].mean(), last_df["wait_fill"].mean()
+                    ]
+                })
+                fig_stages = px.bar(stage_means, x="Stage", y="Avg Wait (min)", color="Stage",
+                                    title="Bottleneck Breakdown Across the 6 Mill Stages")
+                st.plotly_chart(fig_stages, use_container_width=True)
+
+            with col2:
+                fig_hist = px.histogram(last_df, x="total_wait", nbins=25,
+                                        title=f"Total Waiting Time Distribution ({policy})",
+                                        labels={"total_wait": "Total Wait (min)"})
+                fig_hist.add_vline(x=60, line_dash="dash", line_color="red", annotation_text="60m Risk")
+                st.plotly_chart(fig_hist, use_container_width=True)
+
+            st.subheader("Detailed Replication Results")
+            st.dataframe(df_p, use_container_width=True)
+    else:
+        st.info("Adjust parameters in the sidebar and click **Run 6-Stage Simulation**.")
+
+# ================= TAB 2: BANK-STYLE FARMER TICKET =================
+with tab2:
+    st.subheader("🎫 إصدار تذكرة دور للمزارع (مع الحجز المسبق والزيادة المتوقعة)")
+    col_in1, col_in2 = st.columns(2)
+
+    with col_in1:
+        farmer_name = st.text_input("اسم المزارع", value="أبو هيثم")
+        current_weight = st.number_input("الوزن الحالي الموجود الآن (كغم)", min_value=100, max_value=5000, value=500, step=50)
+        expected_extra = st.number_input("الزيادة المتوقعة قبل الموعد (كغم) — اختياري", min_value=0, max_value=5000, value=500, step=50)
+        booking_day_offset = st.selectbox("اليوم المطلوب للعصر", ["أقرب دور متاح (اليوم)", "غداً (+1 يوم)", "بعد غد (+2 يوم)"])
+
+    with col_in2:
+        queue_loads = st.slider("عدد الحمولات الموجودة حالياً في الطابور", 0, 80, 18)
+        ticket_policy = st.selectbox("سياسة الجدولة المعتمدة", ["HYBRID", "APPOINTMENTS", "FIFO"], index=0)
+        unannounced_extra = st.number_input("محاكاة زيادة مفاجئة عند الوصول (كغم) — لاختبار قاعدة Split-Ticket", min_value=0, max_value=2000, value=0, step=50)
+
+    total_booked_weight = current_weight + expected_extra
+    ticket = estimate_farmer_ticket(farmer_name, total_booked_weight, queue_loads, policy=ticket_policy, max_lines=4)
+
+    now = datetime.now()
+    day_add = 0 if "اليوم" in booking_day_offset else (1 if "غداً" in booking_day_offset else 2)
+    est_start_dt = now + timedelta(days=day_add, minutes=ticket["est_wait_min"])
+    est_end_dt = est_start_dt + timedelta(minutes=(ticket["est_total_min"] - ticket["est_wait_min"]))
+
+    days_ar = ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+    day_name = days_ar[est_start_dt.weekday()]
+
+    st.markdown("---")
+    st.success(f"""
+### 🧾 تذكرة دور المعصرة — رقم: `M-{queue_loads + 1:03d}`
+* **اسم المزارع:** {farmer_name}
+* **الوزن المحجوز الإجمالي:** {total_booked_weight} كغم *(الحالي: {current_weight} كغم + المتوقع: {expected_extra} كغم)*
+* **عدد الخلاطات المحجوزة:** {ticket['malaxers_needed']} خلاط *(سعة الخلاط 600 كغم)*
+* **خط العصر المخصص:** الخط رقم **{ticket['assigned_line']}** *(الخطوط الشغالة حالياً: {ticket['active_lines']} من 4)*
+* **موعد بدء العصر المتوقع:** **{day_name} {est_start_dt.strftime('%Y-%m-%d')} — الساعة {est_start_dt.strftime('%I:%M %p')}**
+* **موعد استلام الزيت المتوقع:** الساعة **{est_end_dt.strftime('%I:%M %p')}**
+* **عدد الحمولات أمامك:** {queue_loads} حمولة | **حالة جودة الزيت:** {ticket['fermentation_status']}
+* **ملاحظة:** *يرجى تأكيد الوزن النهائي قبل الموعد بساعتين؛ في حال قلّ الوزن يتم تحرير الخلاط الفائض تلقائياً.*
+    """)
+
+    # Unannounced Excess Rule (Split-Ticket Logic)
+    if unannounced_extra > 0:
+        max_reserved_cap = ticket["malaxers_needed"] * 600
+        new_total = total_booked_weight + unannounced_extra
+        if new_total <= max_reserved_cap:
+            st.info(f"✅ **زيادة ضمن سعة الخلاطات المحجوزة:** المجموع ({new_total} كغم) ضمن سعة الـ {ticket['malaxers_needed']} خلاطات ({max_reserved_cap} كغم) — تُعصر على نفس الدور بدون أي تأخير.")
+        else:
+            overflow_kg = new_total - max_reserved_cap
+            extra_malaxers = math.ceil(overflow_kg / 600.0)
+            st.warning(
+                f"⚠️ **تطبيق قاعدة الفصل (Split-Ticket):** الوزن الجديد ({new_total} كغم) يتجاوز سعة الخلاطات المحجوزة ({max_reserved_cap} كغم).\n\n"
+                f"1. **خيار الفصل (الأعدل):** يُعصر **{max_reserved_cap} كغم** على نفس الدور، وتصدر تذكرة جديدة مستقلة للـ **{overflow_kg} كغم** الإضافية ({extra_malaxers} خلاط).\n"
+                f"2. **خيار الدمج والترحيل:** في حال الإصرار على العصر دفعة واحدة، يُرحّل كامل الوزن ({new_total} كغم) لأقرب موعد يتسع لـ **{math.ceil(new_total/600.0)} خلاطات**."
             )
-            fig_hist.add_vline(x=60, line_dash="dash", line_color="red", annotation_text="60m Risk")
-            st.plotly_chart(fig_hist, use_container_width=True)
-
-        with col2:
-            comp_df = pd.DataFrame({
-                "Policy": ["FIFO Baseline (2 Lines)", f"{policy} ({n_lines} Lines)"],
-                "Avg Wait (min)": [base_wait, curr_wait],
-                "Utilization (%)": [df_f["press_util_pct"].mean(), util]
-            })
-            fig_bar = px.bar(comp_df, x="Policy", y="Avg Wait (min)", color="Policy",
-                             title="Baseline vs. Selected Scenario")
-            st.plotly_chart(fig_bar, use_container_width=True)
-
-        st.subheader("Detailed Replication Results")
-        st.dataframe(df_p, use_container_width=True)
-        st.download_button(
-            "Download Replication Results (CSV)",
-            df_p.to_csv(index=False).encode("utf-8"),
-            file_name=f"olive_mill_{policy}_results.csv",
-            mime="text/csv"
-        )
-else:
-    st.info("Adjust parameters in the sidebar and click **Run Simulation** to execute the SimPy model.")
