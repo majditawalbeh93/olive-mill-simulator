@@ -16,7 +16,7 @@ os.makedirs("results", exist_ok=True)
 df = pd.read_csv("results/mill_training_dataset.csv")
 print(f"Loaded dataset: {len(df):,} rows | Engine: {'XGBoost' if USE_XGB else 'HistGradientBoosting'}")
 
-feature_cols = [
+base_features = [
     "arrival_time",
     "weight_kg",
     "malaxers_needed",
@@ -28,62 +28,103 @@ feature_cols = [
     "down_lines_at_arrival",
     "active_lines_at_arrival",
     "container",
-    "policy",
 ]
-X = pd.get_dummies(df[feature_cols], columns=["container", "policy"], drop_first=False)
+
+# ================= 1. OVERALL MODEL (ALL 5 POLICIES COMBINED) =================
+X_all = pd.get_dummies(df[base_features + ["policy"]], columns=["container", "policy"], drop_first=False)
 y_wait = df["total_wait"]
 y_risk = df["high_acidity_risk"].astype(int)
 
-# Out-of-sample split by simulation day (Seeds 300-323 Train, Seeds 324-329 Test)
 train_mask = df["seed"] < 324
-X_train, X_test = X[train_mask], X[~train_mask]
-y_wait_tr, y_wait_te = y_wait[train_mask], y_wait[~train_mask]
-y_risk_tr, y_risk_te = y_risk[train_mask], y_risk[~train_mask]
+X_tr, X_te = X_all[train_mask], X_all[~train_mask]
+y_w_tr, y_w_te = y_wait[train_mask], y_wait[~train_mask]
+y_r_tr, y_r_te = y_risk[train_mask], y_risk[~train_mask]
 
 if USE_XGB:
-    reg = XGBRegressor(n_estimators=350, max_depth=6, learning_rate=0.05, subsample=0.85, colsample_bytree=0.85, random_state=42, n_jobs=-1)
-    clf = XGBClassifier(n_estimators=200, max_depth=5, learning_rate=0.06, random_state=42, n_jobs=-1, eval_metric="logloss")
+    reg_all = XGBRegressor(n_estimators=350, max_depth=6, learning_rate=0.05, subsample=0.85, colsample_bytree=0.85, random_state=42, n_jobs=-1)
+    clf_all = XGBClassifier(n_estimators=200, max_depth=5, learning_rate=0.06, random_state=42, n_jobs=-1, eval_metric="logloss")
 else:
-    reg = HistGradientBoostingRegressor(max_iter=350, max_depth=6, learning_rate=0.05, random_state=42)
-    clf = HistGradientBoostingClassifier(max_iter=200, max_depth=5, learning_rate=0.06, random_state=42)
+    reg_all = HistGradientBoostingRegressor(max_iter=350, max_depth=6, learning_rate=0.05, random_state=42)
+    clf_all = HistGradientBoostingClassifier(max_iter=200, max_depth=5, learning_rate=0.06, random_state=42)
 
-reg.fit(X_train, y_wait_tr)
-pred_wait = np.clip(reg.predict(X_test), 0, None)
-mae = mean_absolute_error(y_wait_te, pred_wait)
-r2 = r2_score(y_wait_te, pred_wait)
+reg_all.fit(X_tr, y_w_tr)
+pred_w_all = np.clip(reg_all.predict(X_te), 0, None)
+mae_all = mean_absolute_error(y_w_te, pred_w_all)
+r2_all = r2_score(y_w_te, pred_w_all)
 
-clf.fit(X_train, y_risk_tr)
-pred_risk_prob = clf.predict_proba(X_test)[:, 1]
-pred_risk = (pred_risk_prob >= 0.5).astype(int)
-acc = accuracy_score(y_risk_te, pred_risk)
-f1 = f1_score(y_risk_te, pred_risk)
-auc = roc_auc_score(y_risk_te, pred_risk_prob)
+clf_all.fit(X_tr, y_r_tr)
+pred_r_prob = clf_all.predict_proba(X_te)[:, 1]
+pred_r = (pred_r_prob >= 0.5).astype(int)
+acc_all = accuracy_score(y_r_te, pred_r)
+f1_all = f1_score(y_r_te, pred_r)
+auc_all = roc_auc_score(y_r_te, pred_r_prob)
 
-print("\n=== Surrogate ML Model Evaluation (Unseen Test Days: Seeds 324-329) ===")
-print(f"[Wait Time Regression]   MAE: {mae:.2f} min | R2 Score: {r2:.4f}")
-print(f"[Acidity Risk Classifier] Accuracy: {acc*100:.2f}% | F1: {f1:.4f} | ROC-AUC: {auc:.4f}")
+print("\n=== 1. Overall Surrogate ML Evaluation (Unseen Test Days: Seeds 324-329) ===")
+print(f"[Wait Time Regression]   MAE: {mae_all:.2f} min | R2 Score: {r2_all:.4f}")
+print(f"[Acidity Risk Classifier] Accuracy: {acc_all*100:.2f}% | F1: {f1_all:.4f} | ROC-AUC: {auc_all:.4f}")
 
+# ================= 2. PER-POLICY EVALUATION (FIFO vs PRIORITY POLICIES) =================
+policy_rows = []
+for pol in ["FIFO", "SPT", "APPOINTMENTS", "HYBRID", "SMART_QUALITY"]:
+    sub = df[df["policy"] == pol].copy()
+    Xp = pd.get_dummies(sub[base_features], columns=["container"], drop_first=False)
+    yw = sub["total_wait"]
+    yr = sub["high_acidity_risk"].astype(int)
+
+    tr_m = sub["seed"] < 324
+    if USE_XGB:
+        reg_p = XGBRegressor(n_estimators=300, max_depth=5, learning_rate=0.05, subsample=0.85, colsample_bytree=0.85, random_state=42, n_jobs=-1)
+        clf_p = XGBClassifier(n_estimators=180, max_depth=4, learning_rate=0.06, random_state=42, n_jobs=-1, eval_metric="logloss")
+    else:
+        reg_p = HistGradientBoostingRegressor(max_iter=300, max_depth=5, learning_rate=0.05, random_state=42)
+        clf_p = HistGradientBoostingClassifier(max_iter=180, max_depth=4, learning_rate=0.06, random_state=42)
+
+    reg_p.fit(Xp[tr_m], yw[tr_m])
+    pw = np.clip(reg_p.predict(Xp[~tr_m]), 0, None)
+
+    clf_p.fit(Xp[tr_m], yr[tr_m])
+    pr_prob = clf_p.predict_proba(Xp[~tr_m])[:, 1]
+    pr = (pr_prob >= 0.5).astype(int)
+
+    policy_rows.append({
+        "Policy": pol,
+        "Test_Rows": int((~tr_m).sum()),
+        "Wait_MAE_Min": round(mean_absolute_error(yw[~tr_m], pw), 2),
+        "Wait_R2": round(r2_score(yw[~tr_m], pw), 4),
+        "Acidity_Acc_Pct": round(accuracy_score(yr[~tr_m], pr) * 100.0, 2),
+        "Acidity_AUC": round(roc_auc_score(yr[~tr_m], pr_prob), 4),
+    })
+
+df_pol = pd.DataFrame(policy_rows)
+df_pol.to_csv("results/ml_policy_comparison.csv", index=False)
+print("\n=== 2. Per-Policy Predictability Comparison (Effect of Priority Jumping) ===")
+print(df_pol.to_string(index=False))
+
+# Save overall models
 with open("results/surrogate_ml_models.pkl", "wb") as f:
-    pickle.dump({"reg": reg, "clf": clf, "columns": list(X.columns)}, f)
-print("Saved trained models to results/surrogate_ml_models.pkl")
+    pickle.dump({"reg": reg_all, "clf": clf_all, "columns": list(X_all.columns)}, f)
+print("\nSaved trained models to results/surrogate_ml_models.pkl")
+print("Saved per-policy table to results/ml_policy_comparison.csv")
 
-fig, axes = plt.subplots(1, 2, figsize=(13, 5), dpi=300)
-axes[0].scatter(y_wait_te[:1200], pred_wait[:1200], alpha=0.35, s=14, color="#2e5232")
-max_v = max(y_wait_te.max(), pred_wait.max())
-axes[0].plot([0, max_v], [0, max_v], "r--", lw=1.5, label="Perfect Prediction")
-axes[0].set_title(f"Actual vs. Predicted Wait Time (R² = {r2:.3f}, MAE = {mae:.1f}m)", fontweight="bold")
-axes[0].set_xlabel("Actual SimPy Wait (min)")
-axes[0].set_ylabel("ML Predicted Wait (min)")
-axes[0].legend()
-axes[0].grid(linestyle=":", alpha=0.6)
+# ================= 3. EVALUATION CHART =================
+fig, axes = plt.subplots(1, 2, figsize=(13.5, 5), dpi=300)
+
+colors = ["#1b365d", "#2a7b88", "#d9822b", "#2e7d32", "#7b1fa2"]
+axes[0].bar(df_pol["Policy"], df_pol["Wait_R2"], color=colors, edgecolor="black", alpha=0.9)
+axes[0].set_title("Wait-Time Predictability (R²) by Scheduling Policy", fontweight="bold")
+axes[0].set_ylabel("Out-of-Sample R² Score")
+axes[0].tick_params(axis="x", rotation=15)
+axes[0].grid(axis="y", linestyle=":", alpha=0.6)
+for i, v in enumerate(df_pol["Wait_R2"]):
+    axes[0].text(i, v + 0.015, f"{v:.3f}\n({df_pol['Wait_MAE_Min'].iloc[i]:.0f}m)", ha="center", fontsize=8.5, fontweight="bold")
 
 if USE_XGB:
-    imp = pd.Series(reg.feature_importances_, index=X.columns).sort_values(ascending=True).tail(10)
+    imp = pd.Series(reg_all.feature_importances_, index=X_all.columns).sort_values(ascending=True).tail(10)
     imp.plot(kind="barh", ax=axes[1], color="#c89d3c", edgecolor="black")
     axes[1].set_title("Top 10 Features Driving Waiting Time (XGBoost)", fontweight="bold")
     axes[1].set_xlabel("Feature Importance")
 else:
-    axes[1].hist(y_wait_te - pred_wait, bins=30, color="#c89d3c", edgecolor="black")
+    axes[1].hist(y_w_te - pred_w_all, bins=30, color="#c89d3c", edgecolor="black")
     axes[1].set_title("Prediction Error Distribution (Minutes)", fontweight="bold")
     axes[1].set_xlabel("Error (Actual - Predicted)")
 
