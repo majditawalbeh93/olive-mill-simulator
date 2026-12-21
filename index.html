@@ -73,7 +73,6 @@
     .failover-panel h3 { margin: 0 0 8px; color: #991b1b; font-size: 1.05rem; }
     .failover-panel ul { margin: 6px 0 0; padding-right: 18px; font-size: 0.88rem; color: #7f1d1d; }
 
-    /* Control Room: 2x2 grid so each malaxer has clear room for farmer name */
     .lines-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
     @media (max-width: 560px) { .lines-grid { grid-template-columns: 1fr; } }
     .line-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafcfa; display: flex; flex-direction: column; justify-content: space-between; }
@@ -117,7 +116,6 @@
     .btn-export { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
     .btn-export:hover { background: #bae6fd; }
 
-    /* Queue Toolbar (Search + Export + Reset) */
     .queue-toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
       margin-bottom: 14px; padding: 12px; background: #f8faf8; border: 1px solid var(--border); border-radius: 10px;
@@ -450,23 +448,39 @@
     { ticket: 'M-008', name: 'إبراهيم الصمادي', phone: '0790000004', kg: 450, malax: 1, line: 4, age: 4, priorityScore: 1, risk: '✅ آمن', registeredAt: '08:30' }
   ];
 
-  let liveQueue = JSON.parse(localStorage.getItem(STORAGE_KEY_QUEUE) || 'null') || [...defaultQueue];
-  let dailyLog = JSON.parse(localStorage.getItem(STORAGE_KEY_LOG) || 'null') || defaultQueue.map(q => ({ ...q, status: 'في الطابور' }));
-  let nextTicketCounter = Number(localStorage.getItem(STORAGE_KEY_COUNTER)) || 9;
+  function safeLoad(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(fallback) ? (Array.isArray(parsed) ? parsed : fallback) : parsed;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  let liveQueue = safeLoad(STORAGE_KEY_QUEUE, [...defaultQueue]);
+  let dailyLog = safeLoad(STORAGE_KEY_LOG, defaultQueue.map(q => ({ ...q, status: 'في الطابور' })));
+  let nextTicketCounter = Number(safeLoad(STORAGE_KEY_COUNTER, 9)) || 9;
   let failoverLog = [];
+  let currentTicketObj = {};
 
   function saveState() {
-    localStorage.setItem(STORAGE_KEY_QUEUE, JSON.stringify(liveQueue));
-    localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(dailyLog));
-    localStorage.setItem(STORAGE_KEY_COUNTER, String(nextTicketCounter));
-    document.getElementById('logCount').textContent = dailyLog.length;
+    try {
+      localStorage.setItem(STORAGE_KEY_QUEUE, JSON.stringify(liveQueue));
+      localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(dailyLog));
+      localStorage.setItem(STORAGE_KEY_COUNTER, String(nextTicketCounter));
+    } catch (e) {}
+    const lc = document.getElementById('logCount');
+    if (lc) lc.textContent = dailyLog.length;
   }
 
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    btn.classList.add('active');
+    const panel = document.getElementById('tab-' + name);
+    if (panel) panel.classList.add('active');
+    if (btn) btn.classList.add('active');
   }
 
   function formatHoursMins(totalHrs) {
@@ -517,12 +531,10 @@
         return;
       }
 
-      // 1. Fill base malaxers with current farmer on line
       for (let i = 0; i < ln.baseMalaxers && ln.malaxerSlots.length < 7; i++) {
         ln.malaxerSlots.push({ ticket: ln.currentTicket, owner: ln.farmer, kg: ln.currentKg });
       }
 
-      // 2. Fill remaining free malaxers with queued farmers assigned to this line
       const lineQ = liveQueue.filter(q => q.line === ln.id);
       for (const q of lineQ) {
         if (ln.malaxerSlots.length >= 7) break;
@@ -554,6 +566,7 @@
     sortQueueByPriority();
     const stats = computeMillTotals();
     const grid = document.getElementById('linesGrid');
+    if (!grid) return stats;
 
     grid.innerHTML = millLines.map(ln => {
       const cardCls = ln.fault ? 'line-card fault' : (ln.active ? 'line-card' : 'line-card standby');
@@ -566,7 +579,7 @@
         if (ln.fault) {
           malaxHtml += `<div class="malaxer m-fault" title="الخط في الصيانة"><span class="m-id">خ${m+1}</span><span class="m-owner">صيانة</span></div>`;
         } else if (slot) {
-          const shortName = slot.owner.split(' ')[0];
+          const shortName = String(slot.owner || '').split(' ')[0];
           malaxHtml += `<div class="malaxer m-busy" title="خلاط ${m+1} | ${slot.ticket} — ${slot.owner} (${slot.kg} كغم)">
             <span class="m-id">خ${m+1}</span>
             <span class="m-ticket">${slot.ticket}</span>
@@ -707,8 +720,6 @@
     document.getElementById('tvOverlay').style.display = show ? 'block' : 'none';
     if (show) renderTV();
   }
-
-  let currentTicketObj = {};
 
   function updateTicket() {
     const name = document.getElementById('fName').value.trim() || 'مزارع';
@@ -894,7 +905,9 @@
   ];
 
   function renderTable(id, rows, highlightKey) {
-    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
+    const tbody = document.querySelector(`#${id} tbody`);
+    if (!tbody) return;
+    tbody.innerHTML = rows.map(r =>
       `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
     ).join('');
   }
@@ -908,7 +921,7 @@
         return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[8]];
       });
       renderTable('summaryTable', rows1, 'HYBRID');
-    } catch { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
+    } catch (e) { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
 
     try {
       const r2 = await fetch('results/ml_policy_comparison.csv');
@@ -918,14 +931,16 @@
         return [c[0], c[1], c[2], c[3], c[4] + '%', c[5]];
       });
       renderTable('mlPolicyTable', rows2, 'HYBRID');
-    } catch { renderTable('mlPolicyTable', fallbackMlPolicy, 'HYBRID'); }
+    } catch (e) { renderTable('mlPolicyTable', fallbackMlPolicy, 'HYBRID'); }
   }
 
-  saveState();
-  renderControlRoom();
-  renderLiveQueue();
-  updateTicket();
-  loadCsvResults();
+  document.addEventListener('DOMContentLoaded', () => {
+    saveState();
+    renderControlRoom();
+    renderLiveQueue();
+    updateTicket();
+    loadCsvResults();
+  });
 </script>
 </body>
 </html>
