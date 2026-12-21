@@ -890,4 +890,42 @@
     ['SPT', '986', '93.88', '0.4283', '98.78%', '0.9988'],
     ['APPOINTMENTS', '990', '81.11', '0.1859', '98.69%', '0.9995'],
     ['HYBRID', '990', '75.14', '0.2471', '98.48%', '0.9992'],
-    ['SMART_QUALITY', '990', '83.21', '0.0872
+    ['SMART_QUALITY', '990', '83.21', '0.0872', '98.69%', '0.9989']
+  ];
+
+  function renderTable(id, rows, highlightKey) {
+    document.querySelector(`#${id} tbody`).innerHTML = rows.map(r =>
+      `<tr${r[0] === highlightKey ? ' class="highlight"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`
+    ).join('');
+  }
+
+  async function loadCsvResults() {
+    try {
+      const r1 = await fetch('results/summary_comparison.csv');
+      if (!r1.ok) throw new Error();
+      const rows1 = (await r1.text()).trim().split('\n').slice(1).map(l => {
+        const c = l.split(',');
+        return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[8]];
+      });
+      renderTable('summaryTable', rows1, 'HYBRID');
+    } catch { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }
+
+    try {
+      const r2 = await fetch('results/ml_policy_comparison.csv');
+      if (!r2.ok) throw new Error();
+      const rows2 = (await r2.text()).trim().split('\n').slice(1).map(l => {
+        const c = l.split(',');
+        return [c[0], c[1], c[2], c[3], c[4] + '%', c[5]];
+      });
+      renderTable('mlPolicyTable', rows2, 'HYBRID');
+    } catch { renderTable('mlPolicyTable', fallbackMlPolicy, 'HYBRID'); }
+  }
+
+  saveState();
+  renderControlRoom();
+  renderLiveQueue();
+  updateTicket();
+  loadCsvResults();
+</script>
+</body>
+</html>
