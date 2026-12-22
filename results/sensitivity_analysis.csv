@@ -1,8 +1,8 @@
 Scenario,Avg_Wait_Min,Wait_CI95,Overtime_Hrs,Acidity_Risk_Pct,Avg_Active_Lines,Effective_Util_Pct
-FIFO (-15% Demand),145.06,13.12,6.6,25.88,3.28,78.65
-FIFO (Base + Breakdowns),203.49,16.35,9.62,27.47,3.34,77.82
-FIFO (+15% Demand),275.05,16.45,13.43,28.47,3.45,73.32
-HYBRID (-15% Demand),86.55,10.23,5.21,25.49,3.44,80.87
-HYBRID (Base + Breakdowns),138.41,14.44,8.05,26.94,3.45,81.13
-HYBRID (+15% Demand),206.82,16.72,12.08,27.67,3.47,76.82
-HYBRID (No Breakdowns),119.42,12.83,7.22,26.93,3.44,84.79
+FIFO (-15% Demand),291.0,23.83,14.54,27.51,3.28,61.38
+FIFO (Base + Breakdowns),385.45,28.04,19.19,31.12,3.4,59.17
+FIFO (+15% Demand),477.18,26.21,23.43,33.6,3.48,58.08
+HYBRID (-15% Demand),225.97,22.55,13.91,26.99,3.33,61.99
+HYBRID (Base + Breakdowns),303.72,20.68,16.67,29.2,3.42,63.32
+HYBRID (+15% Demand),413.89,27.01,22.72,32.09,3.49,59.14
+HYBRID (No Breakdowns),290.47,22.02,16.5,29.16,3.43,63.74

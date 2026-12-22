@@ -12,7 +12,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from olive_mill_simpy import estimate_farmer_ticket, run_simulation
+from olive_mill_simpy import compute_batch_timeline, estimate_farmer_ticket, run_simulation
 
 # =====================================================================
 # PAGE CONFIG & CONSTANTS
@@ -27,6 +27,7 @@ st.set_page_config(
 REPO_URL = "https://github.com/majditawalbeh93/olive-mill-simulator"
 LIVE_URL = "https://majditawalbeh93.github.io/olive-mill-simulator/"
 LIVE_STATE_PATH = "results/live_mill_state.json"
+MALAX_MINUTES = 45
 RESET_PASSWORD = "0000"
 MALAXER_CAP_KG = 600
 LINE_FULL_THRESHOLD_KG = 4200
@@ -100,7 +101,7 @@ FALLBACK_ML_POLICY = pd.DataFrame([
 TEXT = {
     "ar": {
         "sidebar_title": "🫒 نظام إدارة معصرة الزيتون",
-        "sidebar_sub": "4 خطوط إنتاج × 7 خلاطات (600 كغم/خلاط)",
+        "sidebar_sub": "4 خطوط × 7 خلاطات • 1,800 كغم/ساعة • عجن 45د",
         "sidebar_stats_title": "حالة التشغيل الآن",
         "sb_loads": "الأدوار النشطة",
         "sb_weight": "الوزن في المعصرة",
@@ -151,8 +152,9 @@ TEXT = {
         "tk_r_wt": "وزن الزيتون",
         "tk_r_mal": "الخلاطات المحجوزة",
         "tk_r_line": "خط العصر",
-        "tk_r_wait": "الانتظار المتوقع",
-        "tk_r_start": "موعد بدء العصر",
+        "tk_r_wait": "مدة الحمولة الكلية",
+        "tk_r_start": "بدء خروج الزيت",
+        "tk_r_breakdown": "تفصيل الزمن",
         "tk_r_end": "موعد الاستلام المتوقع",
         "tk_r_risk": "حالة جودة الزيتون",
         "tk_qr_note": "امسح الرمز لمتابعة دورك",
@@ -175,7 +177,7 @@ TEXT = {
         "add_res_mal": "الخلاطات المحجوزة",
         "add_res_cap": "السعة المحجوزة",
         "add_new_tot": "الإجمالي الجديد",
-        "add_fit_ok": "✅ الكمية الجديدة ({tot} كغم) ضمن سعة الخلاطات المحجوزة ({cap} كغم) — تُضاف لنفس الدور بدون تغيير عدد الخلاطات.",
+        "add_fit_ok": "✅ الكمية الجديدة ({tot} كغم) ضمن سعة الخلاطات المحجوزة ({cap} كغم) — غسيل: {wash:.0f}د • ديكانتر: {dec:.0f}د • إجمالي: {dur}.",
         "add_overflow_warn": "⚠️ الوزن الإجمالي ({tot} كغم) يتجاوز السعة المحجوزة ({cap} كغم) بفائض {ov} كغم ({em} خلاط إضافي).",
         "add_mode_lbl": "طريقة المعالجة",
         "add_mode_opts": ["فصل الفائض بتذكرة جديدة (Split-Ticket)", "دمج كامل الوزن بنفس التذكرة"],
@@ -196,11 +198,19 @@ TEXT = {
             "kg": "الوزن (كغم)",
             "malax": "الخلاطات",
             "line_lbl": "الخط",
-            "wait_lbl": "الانتظار المحدّث",
+            "oil_start_lbl": "بدء الزيت",
+            "dur_lbl": "المدة",
+            "pickup_lbl": "الاستلام",
             "risk": "حالة الجودة",
             "stage_lbl": "المرحلة الحالية",
         },
-        "stage_names": {"weighing": "⚖️ توزين وغسيل", "malaxing": "🟡 في الخلاط", "pressing": "🛢️ الزيت خارج الآن"},
+        "stage_names": {
+            "weighing": "⚖️ توزين وتفريغ",
+            "washing": "🚿 غسيل وجرش",
+            "malaxing": "🟡 عجن بالخلاط (45د)",
+            "pressing": "🛢️ الزيت خارج (ديكانتر)",
+            "bottling": "🫙 فرازة وتعبئة",
+        },
         "q_act_title": "التحكم بدور محدّد",
         "q_act_pick": "اختر دوراً للإجراء",
         "q_btn_next": "⏭️ تقديم للمرحلة التالية",
@@ -327,7 +337,7 @@ TEXT = {
     },
     "en": {
         "sidebar_title": "🫒 Olive Mill Manager",
-        "sidebar_sub": "4 Lines × 7 Malaxers (600 kg/malaxer)",
+        "sidebar_sub": "4 Lines × 7 Malaxers • 1,800 kg/hr • 45m Malax",
         "sidebar_stats_title": "Live Mill Status",
         "sb_loads": "Active Tickets",
         "sb_weight": "Olives in Mill",
@@ -377,8 +387,9 @@ TEXT = {
         "tk_r_wt": "Olive Weight",
         "tk_r_mal": "Reserved Malaxers",
         "tk_r_line": "Assigned Line",
-        "tk_r_wait": "Estimated Wait",
-        "tk_r_start": "Estimated Start",
+        "tk_r_wait": "Total Batch Time",
+        "tk_r_start": "Oil Flow Start",
+        "tk_r_breakdown": "Stage Breakdown",
         "tk_r_end": "Estimated Pickup",
         "tk_r_risk": "Quality Status",
         "tk_qr_note": "Scan QR code to track your turn",
@@ -400,7 +411,7 @@ TEXT = {
         "add_res_mal": "Reserved Malaxers",
         "add_res_cap": "Reserved Capacity",
         "add_new_tot": "New Total Weight",
-        "add_fit_ok": "✅ New total ({tot} kg) fits within reserved malaxer capacity ({cap} kg) — added with no extra malaxer.",
+        "add_fit_ok": "✅ New total ({tot} kg) fits inside reserved capacity ({cap} kg) — Wash: {wash:.0f}m • Decanter: {dec:.0f}m • Total: {dur}.",
         "add_overflow_warn": "⚠️ Total weight ({tot} kg) exceeds reserved capacity ({cap} kg) by {ov} kg ({em} extra malaxer(s)).",
         "add_mode_lbl": "How to handle overflow",
         "add_mode_opts": ["Split overflow into a new ticket (Split-Ticket)", "Merge full weight into same ticket"],
@@ -420,11 +431,19 @@ TEXT = {
             "kg": "Weight (kg)",
             "malax": "Malaxers",
             "line_lbl": "Line",
-            "wait_lbl": "Updated Wait",
+            "oil_start_lbl": "Oil Start",
+            "dur_lbl": "Duration",
+            "pickup_lbl": "Pickup",
             "risk": "Quality",
             "stage_lbl": "Current Stage",
         },
-        "stage_names": {"weighing": "⚖️ Weighing & Wash", "malaxing": "🟡 Malaxing", "pressing": "🛢️ Oil Pressing"},
+        "stage_names": {
+            "weighing": "⚖️ Weighing",
+            "washing": "🚿 Wash & Crush",
+            "malaxing": "🟡 Malaxing (45m)",
+            "pressing": "🛢️ Oil Pressing",
+            "bottling": "🫙 Separator & Fill",
+        },
         "q_act_title": "Manage Selected Ticket",
         "q_act_pick": "Select a ticket",
         "q_btn_next": "⏭️ Advance Stage",
@@ -563,6 +582,7 @@ def load_live_state():
                 data = json.load(f)
             if isinstance(data, dict) and isinstance(data.get("queue"), list) and isinstance(data.get("log"), list):
                 data.setdefault("counter", 1)
+                recalculate_queue_waits(data["queue"])
                 return data
         except Exception:
             pass
@@ -595,21 +615,54 @@ def choose_target_line(queue, new_kg, down_lines=0):
     return best_line
 
 
+def format_hm(total_min, is_rtl=True):
+    mins = max(0, int(round(total_min)))
+    h, m = divmod(mins, 60)
+    if h == 0:
+        return f"{m} د" if is_rtl else f"{m}m"
+    if m == 0:
+        return f"{h} س" if is_rtl else f"{h}h"
+    return f"{h} س {m} د" if is_rtl else f"{h}h {m}m"
+
+
 def recalculate_queue_waits(queue):
-    stage_rank = {"pressing": 3, "malaxing": 2, "weighing": 1}
-    queue.sort(key=lambda x: (-stage_rank.get(x["stage"], 1), -x.get("priority_score", 1), x["kg"]))
-    running_kg = {}
-    running_cnt = {}
+    """Exact v3.4 pipeline schedule across lines (includes own weigh+M1+45m, decanter 30 kg/min, 5m changeover & tail)."""
+    stage_rank = {"bottling": 5, "pressing": 4, "malaxing": 3, "washing": 2, "weighing": 1}
+    queue.sort(key=lambda x: (-stage_rank.get(x.get("stage", "weighing"), 1), -x.get("priority_score", 1), x["kg"]))
+    line_dec_free = {}
     for q in queue:
         ln = int(q["line"])
-        if q["stage"] == "pressing":
-            q["wait_min"] = 0
+        tl = compute_batch_timeline(float(q["kg"]))
+        q["wash_min"] = tl["wash_total_min"]
+        q["dec_min"] = tl["decanter_min"]
+        q["tail_min"] = tl["tail_min"]
+        q["dur_min"] = tl["total_duration_min"]
+        stg = q.get("stage", "weighing")
+        dec_free = line_dec_free.get(ln, 0.0)
+
+        if stg == "bottling":
+            oil_start = 0.0
+            dec_end = 0.0
+            pickup_min = tl["tail_min"]
+        elif stg == "pressing":
+            oil_start = 0.0
+            dec_end = tl["decanter_min"]
+            pickup_min = dec_end + tl["tail_min"]
         else:
-            ahead_kg = running_kg.get(ln, 0.0)
-            ahead_c = running_cnt.get(ln, 0)
-            q["wait_min"] = int(round((ahead_kg / LINE_CAPACITY_KG_PER_HR) * 60.0 + ahead_c * CHANGEOVER_MINUTES))
-        running_kg[ln] = running_kg.get(ln, 0.0) + float(q["kg"])
-        running_cnt[ln] = running_cnt.get(ln, 0) + 1
+            if stg == "malaxing":
+                own_ready = max(0.0, tl["malax_after_wash_min"])
+            elif stg == "washing":
+                own_ready = max(tl["wash_rem_min"], tl["malax_min"])
+            else:
+                own_ready = tl["ready_for_oil_min"]
+            oil_start = max(dec_free, own_ready)
+            dec_end = oil_start + tl["decanter_min"]
+            pickup_min = dec_end + tl["tail_min"]
+
+        q["oil_start_min"] = int(round(oil_start))
+        q["wait_min"] = int(round(oil_start))
+        q["pickup_min"] = int(round(pickup_min))
+        line_dec_free[ln] = dec_end + CHANGEOVER_MINUTES
 
 
 # =====================================================================
@@ -1049,7 +1102,7 @@ def render_exec_table(df: pd.DataFrame, col_labels: dict, highlight_col=None, hi
                 txt = html.escape(str(val))
             if is_best and c == highlight_col:
                 txt = f'{txt}<span class="best-pill">{html.escape(best_badge)}</span>'
-            if c in ("name", "Scenario", "risk", "stage_lbl", "status", "line_lbl", "wait_lbl"):
+            if c in ("name", "Scenario", "risk", "stage_lbl", "status", "line_lbl", "oil_start_lbl", "dur_lbl", "pickup_lbl"):
                 tds.append(f"<td>{txt}</td>")
             else:
                 tds.append(f'<td dir="ltr">{txt}</td>')
@@ -1233,22 +1286,23 @@ with tab_ops:
             ml_bundle=ml_bundle,
         )
 
-        # Accurate line assignment synced with live queue weight
+        # Exact v3.4 pipeline timing synced with live queue & weight
+        tl_new = compute_batch_timeline(float(weight_kg))
         assigned_line = choose_target_line(state["queue"], float(weight_kg), down_lines=down_lines)
         active_lines_after = max(1, min(4 - int(down_lines), get_required_lines(live_pending + float(weight_kg))))
         line_ahead = [q for q in state["queue"] if int(q["line"]) == assigned_line]
-        exact_queue_wait = 0 if len(line_ahead) == 0 else int(
-            round((sum(float(q["kg"]) for q in line_ahead) / LINE_CAPACITY_KG_PER_HR) * 60.0 + len(line_ahead) * CHANGEOVER_MINUTES)
-        )
-        # Blend real empty-queue state (0 load -> immediate) with model estimate when queue is busy
-        est_wait_min = 5 if live_q_len == 0 else max(exact_queue_wait, int(ticket_est["est_wait_min"] * 0.5)) if ml_bundle is not None else exact_queue_wait
-        if live_q_len == 0:
-            est_wait_min = 5
+        dec_free_min = 0.0
+        for aq in line_ahead:
+            if aq.get("stage") == "bottling":
+                continue
+            dec_free_min = max(dec_free_min, float(aq.get("oil_start_min", 0)) + float(aq.get("dec_min", float(aq["kg"]) / 30.0)) + CHANGEOVER_MINUTES)
 
+        est_wait_min = int(round(max(dec_free_min, tl_new["ready_for_oil_min"])))
+        est_pickup_min = int(round(est_wait_min + tl_new["decanter_min"] + tl_new["tail_min"]))
         day_add = t["tk_day_opts"].index(booking_day)
         now_dt = datetime.now()
         est_start = now_dt + timedelta(days=day_add, minutes=est_wait_min)
-        est_end = est_start + timedelta(minutes=ticket_est["est_proc_min"])
+        est_end = now_dt + timedelta(days=day_add, minutes=est_pickup_min)
         day_str = t["tk_days"][est_start.weekday()]
         t_code = f"M-{int(state['counter']):03d}"
         risk_lbl = translate_risk(ticket_est["fermentation_status"], t)
@@ -1305,7 +1359,8 @@ with tab_ops:
                   <div class="tk-row"><span class="tk-k">{t['tk_r_wt']}</span><span class="tk-v"><span dir="ltr">{int(weight_kg):,}</span> {t['tk_unit_kg']}</span></div>
                   <div class="tk-row"><span class="tk-k">{t['tk_r_mal']}</span><span class="tk-v"><span dir="ltr">{ticket_est['malaxers_needed']}</span> {t['tk_unit_mal']} ({t['tk_cap']} <span dir="ltr">{ticket_est['malaxers_needed'] * MALAXER_CAP_KG:,}</span>)</span></div>
                   <div class="tk-row"><span class="tk-k">{t['tk_r_line']}</span><span class="tk-v">{t['tk_line_word']} <span dir="ltr">#{assigned_line}</span> (<span dir="ltr">{active_lines_after}/4</span>)</span></div>
-                  <div class="tk-row"><span class="tk-k">{t['tk_r_wait']}</span><span class="tk-v"><span dir="ltr">{est_wait_min}</span> {t['tk_unit_min']}</span></div>
+                  <div class="tk-row"><span class="tk-k">{t['tk_r_breakdown']}</span><span class="tk-v" style="font-size:0.79rem;">{f"{tl_new['wash_total_min']:.0f}د غسيل • {tl_new['malax_min']:.0f}د عجن • {tl_new['decanter_min']:.0f}د ديكانتر • {tl_new['tail_min']:.0f}د تعبئة" if is_rtl else f"{tl_new['wash_total_min']:.0f}m wash • {tl_new['malax_min']:.0f}m malax • {tl_new['decanter_min']:.0f}m press • {tl_new['tail_min']:.0f}m fill"}</span></div>
+                  <div class="tk-row"><span class="tk-k">{t['tk_r_wait']}</span><span class="tk-v">{format_hm(tl_new['total_duration_min'], is_rtl)}</span></div>
                   <div class="tk-row"><span class="tk-k">{t['tk_r_start']}</span><span class="tk-v">{day_str} — <span dir="ltr">{est_start.strftime('%I:%M %p')}</span></span></div>
                   <div class="tk-row"><span class="tk-k">{t['tk_r_end']}</span><span class="tk-v" dir="ltr">{est_end.strftime('%I:%M %p')}</span></div>
                   <div class="tk-row"><span class="tk-k">{t['tk_r_risk']}</span><span class="tk-v">{risk_lbl}</span></div>
@@ -1322,9 +1377,9 @@ with tab_ops:
             if clean_phone.startswith("0"):
                 clean_phone = "962" + clean_phone[1:]
             if is_rtl:
-                wa_msg = f"مرحباً {farmer_name or ''}، تذكرة دورك في معصرة الزيتون هي ({t_code}). الخط #{assigned_line} | الوزن: {int(weight_kg)} كغم | الانتظار المتوقع: {est_wait_min} دقيقة | البدء: {est_start.strftime('%I:%M %p')}."
+                wa_msg = f"مرحباً {farmer_name or ''}، تذكرة دورك ({t_code}): الخط #{assigned_line} | الوزن: {int(weight_kg)} كغم | المدة: {format_hm(tl_new['total_duration_min'], True)} | بدء الزيت: {est_start.strftime('%I:%M %p')} | الاستلام المتوقع: {est_end.strftime('%I:%M %p')}."
             else:
-                wa_msg = f"Hello {farmer_name or ''}, your olive mill ticket is {t_code}. Line #{assigned_line} | Weight: {int(weight_kg)} kg | Est. wait: {est_wait_min} min | Start: {est_start.strftime('%I:%M %p')}."
+                wa_msg = f"Hello {farmer_name or ''}, ticket {t_code}: Line #{assigned_line} | {int(weight_kg)} kg | Duration: {format_hm(tl_new['total_duration_min'], False)} | Oil start: {est_start.strftime('%I:%M %p')} | Pickup: {est_end.strftime('%I:%M %p')}."
             wa_url = f"https://wa.me/{clean_phone}?text={urllib.parse.quote(wa_msg)}"
             st.markdown(f'<a class="tk-wa-link" href="{wa_url}" target="_blank">{t["tk_wa_btn"]}</a>', unsafe_allow_html=True)
 
@@ -1373,7 +1428,7 @@ with tab_ops:
 
                 split_choice = 0
                 if not has_ov:
-                    st.markdown(f'<div class="alert-ok">{t["add_fit_ok"].format(tot=new_total, cap=res_cap)}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="alert-ok">{t["add_fit_ok"].format(tot=new_total, cap=res_cap, wash=compute_batch_timeline(new_total)["wash_total_min"], dec=compute_batch_timeline(new_total)["decanter_min"], dur=format_hm(compute_batch_timeline(new_total)["total_duration_min"], is_rtl))}</div>', unsafe_allow_html=True)
                 else:
                     st.markdown(f'<div class="alert-warn">{t["add_overflow_warn"].format(tot=new_total, cap=res_cap, ov=ov_kg, em=extra_mal)}</div>', unsafe_allow_html=True)
                     chosen_mode = st.radio(t["add_mode_lbl"], t["add_mode_opts"], horizontal=True, key=f"ao_mode_{lang}")
@@ -1469,7 +1524,9 @@ with tab_ops:
                     "kg": int(q["kg"]),
                     "malax": int(q["malax"]),
                     "line_lbl": f"{t['tk_line_word']} #{q['line']}",
-                    "wait_lbl": ("الآن" if is_rtl else "Now") if q["stage"] == "pressing" else f"{q['wait_min']} {t['tk_unit_min']}",
+                    "oil_start_lbl": ("الآن" if is_rtl else "Now") if q["stage"] in ("pressing", "bottling") else (datetime.now() + timedelta(minutes=int(q.get("oil_start_min", 0)))).strftime("%I:%M %p"),
+                    "dur_lbl": format_hm(q.get("dur_min", compute_batch_timeline(q["kg"])["total_duration_min"]), is_rtl),
+                    "pickup_lbl": (datetime.now() + timedelta(minutes=int(q.get("pickup_min", 0)))).strftime("%I:%M %p"),
                     "risk": q["risk"],
                     "stage_lbl": t["stage_names"].get(q["stage"], q["stage"]),
                 })
@@ -1485,17 +1542,15 @@ with tab_ops:
 
                 b1, b2, b3, b4 = st.columns([1.3, 1.4, 1.0, 1.0])
                 with b1:
-                    if act_q["stage"] != "pressing":
+                    if act_q["stage"] != "bottling":
                         if st.button(t["q_btn_next"], type="primary", use_container_width=True, key="lq_next_btn"):
                             log_ref = next((d for d in state["log"] if d["ticket"] == act_code), None)
-                            if act_q["stage"] == "weighing":
-                                act_q["stage"] = "malaxing"
-                                if log_ref:
-                                    log_ref["status"] = "في الخلاط" if is_rtl else "Malaxing"
-                            elif act_q["stage"] == "malaxing":
-                                act_q["stage"] = "pressing"
-                                if log_ref:
-                                    log_ref["status"] = "الزيت خارج الآن" if is_rtl else "Pressing"
+                            order = ["weighing", "washing", "malaxing", "pressing", "bottling"]
+                            cur_idx = order.index(act_q["stage"]) if act_q["stage"] in order else 0
+                            nxt = order[min(cur_idx + 1, len(order) - 1)]
+                            act_q["stage"] = nxt
+                            if log_ref:
+                                log_ref["status"] = t["stage_names"].get(nxt, nxt)
                             recalculate_queue_waits(state["queue"])
                             save_live_state(state)
                             st.rerun()
@@ -1531,7 +1586,7 @@ with tab_ops:
                         st.rerun()
 
                 # Oil Yield Entry (available once ticket reaches pressing)
-                if act_q["stage"] == "pressing":
+                if act_q["stage"] in ("pressing", "bottling"):
                     st.markdown(f"<hr style='margin:12px 0; border-color:#e2ebe2;'/>", unsafe_allow_html=True)
                     st.markdown(f"**{t['q_yield_title']} — {act_code} ({act_q['kg']} {t['tk_unit_kg']})**")
                     yc1, yc2, yc3 = st.columns([1.0, 1.0, 1.0])

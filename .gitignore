@@ -9,3 +9,4 @@ env/
 .DS_Store
 Thumbs.db
 *.tmp
+results/live_mill_state.json

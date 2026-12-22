@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة وتشغيل معصرة الزيتون v3.3 | غرفة التحكم والتذاكر</title>
+  <title>نظام إدارة وتشغيل معصرة الزيتون v3.4 | غرفة التحكم والتذاكر</title>
   <style>
     :root {
       --olive-dark: #182b1b;
@@ -249,7 +249,7 @@
         4 خطوط إنتاج × 7 خلاطات • 28 خلاطاً ↗
       </a>
     </div>
-    <h1>غرفة التحكم والسيطرة لمعصرة الزيتون (v3.3)</h1>
+    <h1>غرفة التحكم والسيطرة لمعصرة الزيتون (v3.4)</h1>
     <p>تدرّج تلقائي ويدوي للمراحل • إضافة زيتون وفصل التذكرة لأي دور قائم • توثيق كمية الزيت ونسبة التصافي • تنبيه صوتي للصالة</p>
   </div>
 </header>
@@ -308,7 +308,7 @@
         </div>
       </div>
       <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
-        المراحل تتقدم تلقائياً (<strong>توزين 5د ← خلاط 30د ← زيت خارج مع جرس تنبيه</strong>) مع إمكانية التقديم اليدوي وتوثيق كمية الزيت ونسبة التصافي عند الإنهاء.
+        المراحل تتقدم تلقائياً وفق الوزن الفعلي (<strong>توزين 5د ← غسيل وجرش ← عجن 45د بالتوازي ← ديكانتر 30 كغم/د ← فرازة وتعبئة</strong>) مع إمكانية التقديم اليدوي وتوثيق كمية الزيت ونسبة التصافي عند الإنهاء.
       </p>
       <div class="lines-grid" id="linesGrid"></div>
     </div>
@@ -369,7 +369,9 @@
           <div class="ticket-row"><span>وزن الزيتون</span><span id="tWeight"><span dir="ltr">600</span> كغم</span></div>
           <div class="ticket-row"><span>الخلاطات المحجوزة</span><span id="tMalax">1 خلاط</span></div>
           <div class="ticket-row"><span>خط العصر المخصص</span><span id="tLine">الخط 1</span></div>
-          <div class="ticket-row"><span>مدة الانتظار المتوقعة</span><span id="tWaitMin"><span dir="ltr">5</span> دقيقة</span></div>
+          <div class="ticket-row"><span>تفصيل زمن الحمولة</span><span id="tBreakdown" style="font-size:0.78rem;">—</span></div>
+          <div class="ticket-row"><span>إجمالي مدة الحمولة</span><span id="tDurMin">—</span></div>
+          <div class="ticket-row"><span>بدء خروج الزيت المتوقع</span><span id="tWaitMin">—</span></div>
           <div class="ticket-row"><span>موعد بدء العصر</span><span id="tStart">—</span></div>
           <div class="ticket-row"><span>موعد استلام الزيت</span><span id="tEnd">—</span></div>
           <div class="ticket-row"><span>حالة جودة الزيتون</span><span id="tRisk">—</span></div>
@@ -400,7 +402,7 @@
           <thead>
             <tr>
               <th>رقم الدور</th><th>المزارع</th><th>الوزن (كغم)</th><th>الخلاطات</th>
-              <th>الخط</th><th>الانتظار المحدّث</th><th>خطر التخمّر</th><th>المرحلة الحالية</th><th>تحكم وتعديل</th>
+              <th>الخط</th><th>بدء الزيت</th><th>المدة / الاستلام</th><th>خطر التخمّر</th><th>المرحلة الحالية</th><th>تحكم وتعديل</th>
             </tr>
           </thead>
           <tbody id="liveQueueBody"></tbody>
@@ -558,17 +560,58 @@
 
 <script>
   const LINE_CAPACITY_KG_PER_HR = 1800;
-  const LINE_FULL_THRESHOLD_KG = 4200; // 7 malaxers x 600 kg (matches Python v3.0)
+  const DECANTER_KG_PER_MIN = LINE_CAPACITY_KG_PER_HR / 60; // 30 kg/min
+  const LINE_FULL_THRESHOLD_KG = 4200; // 7 malaxers x 600 kg
+  const MALAXER_CAP_KG = 600;
   const WEIGHING_MINUTES = 5;
-  const MALAXING_MINUTES = 30;
+  const WASH_BASE_MIN = 2.0;
+  const WASH_PER_KG_MIN = 0.012;
+  const MALAXING_MINUTES = 45; // Cold-press standard (<= 27 C)
+  const SEP_BASE_MIN = 2.0;
+  const SEP_PER_KG_MIN = 0.0015;
+  const FILL_BASE_MIN = 2.0;
+  const FILL_PER_KG_MIN = 0.0010;
   const CHANGEOVER_MINUTES = 5;
   const TIN_WEIGHT_KG = 16;
   const RESET_PASSWORD = '0000';
 
-  const STORAGE_KEY_QUEUE = 'olive_mill_queue_v30';
-  const STORAGE_KEY_LOG = 'olive_mill_daily_log_v30';
-  const STORAGE_KEY_COUNTER = 'olive_mill_counter_v30';
-  const STORAGE_KEY_SOUND = 'olive_mill_sound_v30';
+  const STORAGE_KEY_QUEUE = 'olive_mill_queue_v34';
+  const STORAGE_KEY_LOG = 'olive_mill_daily_log_v34';
+  const STORAGE_KEY_COUNTER = 'olive_mill_counter_v34';
+  const STORAGE_KEY_SOUND = 'olive_mill_sound_v34';
+
+  // Exact single-source-of-truth pipeline formula (matches olive_mill_simpy.py v3.4)
+  function computeBatchTimeline(weightKg) {
+    const w = Math.max(50, Number(weightKg) || 600);
+    const malaxersNeeded = Math.max(1, Math.ceil(w / MALAXER_CAP_KG));
+    const weighMin = WEIGHING_MINUTES;
+    const washTotalMin = WASH_BASE_MIN + WASH_PER_KG_MIN * w;
+    const washM1Min = WASH_BASE_MIN + WASH_PER_KG_MIN * Math.min(w, MALAXER_CAP_KG);
+    const washRemMin = Math.max(0, washTotalMin - washM1Min);
+    const malaxMin = MALAXING_MINUTES;
+    const malaxAfterWashMin = Math.max(0, malaxMin - washRemMin);
+    const decanterMin = w / DECANTER_KG_PER_MIN;
+    const sepMin = SEP_BASE_MIN + SEP_PER_KG_MIN * w;
+    const fillMin = FILL_BASE_MIN + FILL_PER_KG_MIN * w;
+    const tailMin = sepMin + fillMin;
+    let readyForOilMin = weighMin + washM1Min + malaxMin;
+    if (weighMin + washTotalMin > readyForOilMin) readyForOilMin = weighMin + washTotalMin;
+    const totalDurationMin = readyForOilMin + decanterMin + tailMin;
+    return {
+      weightKg: w, malaxersNeeded, weighMin, washTotalMin, washM1Min, washRemMin,
+      malaxMin, malaxAfterWashMin, decanterMin, sepMin, fillMin, tailMin,
+      readyForOilMin, totalDurationMin
+    };
+  }
+
+  function formatShortHM(totalMin) {
+    const mins = Math.max(0, Math.round(totalMin));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m} د`;
+    if (m === 0) return `${h} س`;
+    return `${h} س ${m} د`;
+  }
 
   const millLines = [
     { id: 1, fault: false, maintHours: 5, manualOn: false, manualOff: false, changeoverEndTs: 0 },
@@ -589,9 +632,10 @@
     }
   }
 
-  let liveQueue = safeLoad(STORAGE_KEY_QUEUE, [], 'olive_mill_queue_v26');
-  let dailyLog = safeLoad(STORAGE_KEY_LOG, [], 'olive_mill_daily_log_v26');
-  let nextTicketCounter = Number(safeLoad(STORAGE_KEY_COUNTER, 1, 'olive_mill_counter_v26')) || 1;
+  let liveQueue = safeLoad(STORAGE_KEY_QUEUE, [], 'olive_mill_queue_v30');
+  let dailyLog = safeLoad(STORAGE_KEY_LOG, [], 'olive_mill_daily_log_v30');
+  let nextTicketCounter = Number(safeLoad(STORAGE_KEY_COUNTER, 1, 'olive_mill_counter_v30')) || 1;
+  liveQueue.forEach(q => { const tl = computeBatchTimeline(q.kg); q.washTotalMin = tl.washTotalMin; q.decanterMin = tl.decanterMin; q.tailMin = tl.tailMin; q.totalDurationMin = tl.totalDurationMin; if (!q.stageEndTs && q.stage !== 'pressing' && q.stage !== 'bottling') q.stageEndTs = Date.now() + tl.weighMin * 60000; });
   let soundEnabled = safeLoad(STORAGE_KEY_SOUND, true) !== false;
   let failoverLog = [];
   let currentTicketObj = {};
@@ -734,7 +778,7 @@
   }
 
   function sortQueueByPriority() {
-    const stageRank = { pressing: 3, malaxing: 2, weighing: 1 };
+    const stageRank = { bottling: 5, pressing: 4, malaxing: 3, washing: 2, weighing: 1 };
     liveQueue.sort((a, b) =>
       (stageRank[b.stage] - stageRank[a.stage]) ||
       (b.priorityScore - a.priorityScore) ||
@@ -788,17 +832,50 @@
     const nowTs = Date.now();
     let changed = false;
     let newlyPressingTickets = [];
+    let newlyReadyTickets = [];
 
     liveQueue.forEach(q => {
+      const tl = computeBatchTimeline(q.kg);
+      q.washTotalMin = tl.washTotalMin;
+      q.decanterMin = tl.decanterMin;
+      q.tailMin = tl.tailMin;
+      q.totalDurationMin = tl.totalDurationMin;
+
       if (q.stage === 'weighing' && q.stageEndTs && nowTs >= q.stageEndTs) {
-        q.stage = 'malaxing';
-        q.stageEndTs = nowTs + MALAXING_MINUTES * 60 * 1000;
+        q.stage = 'washing';
+        q.stageStartTs = nowTs;
+        q.stageEndTs = nowTs + tl.washTotalMin * 60000;
+        // Malaxer 1 begins malaxing in parallel as soon as M1 fills!
+        q.malaxEndTs = nowTs + (tl.washM1Min + tl.malaxMin) * 60000;
         q.readyForOil = false;
+        const logItem = dailyLog.find(d => d.ticket === q.ticket);
+        if (logItem) logItem.status = 'غسيل وجرش';
+        changed = true;
+      } else if (q.stage === 'washing' && q.stageEndTs && nowTs >= q.stageEndTs) {
+        q.stage = 'malaxing';
+        q.stageStartTs = nowTs;
+        if (!q.malaxEndTs || q.malaxEndTs < nowTs) {
+          q.malaxEndTs = nowTs + tl.malaxAfterWashMin * 60000;
+        }
+        q.stageEndTs = q.malaxEndTs;
+        q.readyForOil = (nowTs >= q.malaxEndTs);
         const logItem = dailyLog.find(d => d.ticket === q.ticket);
         if (logItem) logItem.status = 'في الخلاط';
         changed = true;
-      } else if (q.stage === 'malaxing' && q.stageEndTs && nowTs >= q.stageEndTs && !q.readyForOil) {
+      } else if (q.stage === 'malaxing' && (q.malaxEndTs || q.stageEndTs) && nowTs >= (q.malaxEndTs || q.stageEndTs) && !q.readyForOil) {
         q.readyForOil = true;
+        changed = true;
+      } else if (q.stage === 'pressing' && q.stageEndTs && nowTs >= q.stageEndTs) {
+        q.stage = 'bottling';
+        q.stageStartTs = nowTs;
+        q.stageEndTs = nowTs + tl.tailMin * 60000;
+        q.readyToPickup = false;
+        const logItem = dailyLog.find(d => d.ticket === q.ticket);
+        if (logItem) logItem.status = 'فرازة وتعبئة';
+        changed = true;
+      } else if (q.stage === 'bottling' && q.stageEndTs && nowTs >= q.stageEndTs && !q.readyToPickup) {
+        q.readyToPickup = true;
+        newlyReadyTickets.push(`${q.ticket} — ${q.name}`);
         changed = true;
       }
     });
@@ -811,8 +888,11 @@
       if (!alreadyPressing) {
         const nextReady = lineLoads.find(q => q.stage === 'malaxing' && q.readyForOil);
         if (nextReady) {
+          const tl = computeBatchTimeline(nextReady.kg);
           nextReady.stage = 'pressing';
-          nextReady.stageEndTs = 0;
+          nextReady.stageStartTs = nowTs;
+          nextReady.stageEndTs = nowTs + tl.decanterMin * 60000;
+          nextReady.readyForOil = true;
           const logItem = dailyLog.find(d => d.ticket === nextReady.ticket);
           if (logItem) logItem.status = 'الزيت خارج الآن';
           newlyPressingTickets.push(`${nextReady.ticket} — ${nextReady.name} (الخط ${ln.id})`);
@@ -824,6 +904,9 @@
     if (newlyPressingTickets.length > 0) {
       playBankChime();
       showToast(`🛢️ الزيت خارج الآن: ${newlyPressingTickets.join(' | ')}`);
+    } else if (newlyReadyTickets.length > 0) {
+      playBankChime();
+      showToast(`✅ جاهز للاستلام وتوثيق الزيت: ${newlyReadyTickets.join(' | ')}`);
     }
 
     if (changed) saveState();
@@ -831,17 +914,52 @@
   }
 
   function recalculateAllWaitTimes() {
-    const lineRunningKg = { 1: 0, 2: 0, 3: 0, 4: 0 };
-    const lineRunningCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const nowTs = Date.now();
+    const lineDecFreeMin = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
     liveQueue.forEach(q => {
-      const aheadKg = lineRunningKg[q.line] || 0;
-      const aheadCnt = lineRunningCount[q.line] || 0;
-      q.liveWaitMin = q.stage === 'pressing'
-        ? 0
-        : Math.round((aheadKg / LINE_CAPACITY_KG_PER_HR) * 60 + (aheadCnt * CHANGEOVER_MINUTES));
-      lineRunningKg[q.line] = aheadKg + q.kg;
-      lineRunningCount[q.line] = aheadCnt + 1;
+      const tl = computeBatchTimeline(q.kg);
+      q.washTotalMin = tl.washTotalMin;
+      q.decanterMin = tl.decanterMin;
+      q.tailMin = tl.tailMin;
+      q.totalDurationMin = tl.totalDurationMin;
+
+      const decFree = lineDecFreeMin[q.line] || 0;
+      let oilStartMin = 0;
+      let decEndMin = 0;
+      let pickupMin = 0;
+
+      if (q.stage === 'bottling') {
+        const remTail = q.stageEndTs ? Math.max(0, (q.stageEndTs - nowTs) / 60000) : tl.tailMin;
+        oilStartMin = 0;
+        decEndMin = 0;
+        pickupMin = remTail;
+      } else if (q.stage === 'pressing') {
+        const remDec = q.stageEndTs ? Math.max(0, (q.stageEndTs - nowTs) / 60000) : tl.decanterMin;
+        oilStartMin = 0;
+        decEndMin = remDec;
+        pickupMin = remDec + tl.tailMin;
+      } else {
+        let ownReadyMin = tl.readyForOilMin;
+        if (q.stage === 'malaxing') {
+          const endRef = q.malaxEndTs || q.stageEndTs;
+          ownReadyMin = endRef ? Math.max(0, (endRef - nowTs) / 60000) : tl.malaxAfterWashMin;
+        } else if (q.stage === 'washing') {
+          const mEnd = q.malaxEndTs;
+          if (mEnd) ownReadyMin = Math.max(0, (mEnd - nowTs) / 60000);
+          else ownReadyMin = Math.max(tl.washRemMin, tl.malaxMin);
+        } else if (q.stage === 'weighing' && q.stageEndTs) {
+          const remW = Math.max(0, (q.stageEndTs - nowTs) / 60000);
+          ownReadyMin = remW + tl.washM1Min + tl.malaxMin;
+        }
+        oilStartMin = Math.max(decFree, ownReadyMin);
+        decEndMin = oilStartMin + tl.decanterMin;
+        pickupMin = decEndMin + tl.tailMin;
+      }
+
+      q.liveWaitMin = Math.round(oilStartMin);
+      q.livePickupMin = Math.round(pickupMin);
+      lineDecFreeMin[q.line] = Math.max(decFree, decEndMin + CHANGEOVER_MINUTES);
     });
   }
 
@@ -884,7 +1002,7 @@
         ln.switchRemainingMs = 0;
       }
 
-      const inMalaxLoads = lineQ.filter(q => q.stage === 'pressing' || q.stage === 'malaxing');
+      const inMalaxLoads = lineQ.filter(q => q.stage === 'pressing' || q.stage === 'malaxing' || q.stage === 'washing');
       for (const q of inMalaxLoads) {
         if (ln.malaxerSlots.length >= 7) break;
         const slotsLeft = 7 - ln.malaxerSlots.length;
@@ -979,14 +1097,14 @@
             <div class="oil-banner-row">
               <div>
                 <strong>🛢️ الزيت الخارج الآن: ${escapeHtml(ln.pressingNow.ticket)} — ${escapeHtml(ln.pressingNow.name)}</strong><br/>
-                <span>الوزن: <strong>${ln.pressingNow.kg.toLocaleString()} كغم</strong> | إجمالي الخط: <strong>${lineKg.toLocaleString()} كغم</strong></span>
+                <span>الوزن: <strong>${ln.pressingNow.kg.toLocaleString()} كغم</strong> | المتبقي بالديكانتر: <strong dir="ltr">${ln.pressingNow.stageEndTs ? formatCountdown(ln.pressingNow.stageEndTs - Date.now()) : formatCountdown((ln.pressingNow.kg / DECANTER_KG_PER_MIN) * 60000)}</strong> | إجمالي الخط: <strong>${lineKg.toLocaleString()} كغم</strong></span>
               </div>
               <button class="btn-sm btn-finish" onclick="openYieldModal('${escapeHtml(ln.pressingNow.ticket)}')">✅ إنهاء وتوثيق الزيت</button>
             </div>
           </div>`;
       } else if (lineLoads.length > 0) {
         const first = lineLoads[0];
-        const stageTxt = first.stage === 'weighing' ? '⚖️ في التوزين والغسيل' : '🟡 في الخلاط (عجن)';
+        const stageTxt = first.stage === 'weighing' ? '⚖️ في التوزين' : (first.stage === 'washing' ? '🚿 غسيل وجرش' : (first.stage === 'bottling' ? '🫙 فرازة وتعبئة' : '🟡 عجن بالخلاط (45د)'));
         oilBannerHtml = `
           <div class="oil-banner">
             <div class="oil-banner-row">
@@ -1146,7 +1264,8 @@
         boxCls = 'switching'; mainTxt = formatCountdown(ln.switchRemainingMs);
         subTxt = `تبديل وسحب خلاط: ${ln.nextForOil ? escapeHtml(ln.nextForOil.name) : ''}`;
       } else if (ln.pressingNow) {
-        boxCls = 'flowing'; mainTxt = escapeHtml(ln.pressingNow.ticket); subTxt = `🛢️ الزيت الخارج الآن: ${escapeHtml(ln.pressingNow.name)}`;
+        const pRem = ln.pressingNow.stageEndTs ? formatCountdown(ln.pressingNow.stageEndTs - Date.now()) : '';
+        boxCls = 'flowing'; mainTxt = escapeHtml(ln.pressingNow.ticket); subTxt = `🛢️ الزيت خارج الآن: ${escapeHtml(ln.pressingNow.name)}${pRem ? ' (' + pRem + ')' : ''}`;
       } else if (ln.active) {
         mainTxt = 'قيد التجهيز'; subTxt = 'توزين / عجن في الخلاطات';
       }
@@ -1188,18 +1307,22 @@
     const contMult = Number(document.getElementById('containerType').value) || 1.0;
     const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
 
-    const malaxCount = Math.max(1, Math.ceil(weightKg / 600));
-    const maxCap = malaxCount * 600;
+    const tl = computeBatchTimeline(weightKg);
+    const malaxCount = tl.malaxersNeeded;
+    const maxCap = malaxCount * MALAXER_CAP_KG;
 
     const assignedLine = getTargetLineForNewLoad(weightKg);
     const lineAhead = liveQueue.filter(q => q.line === assignedLine);
-    const lineAheadKg = lineAhead.reduce((s, q) => s + q.kg, 0);
-    const estWait = lineAhead.length === 0
-      ? WEIGHING_MINUTES
-      : Math.round((lineAheadKg / LINE_CAPACITY_KG_PER_HR) * 60 + (lineAhead.length * CHANGEOVER_MINUTES));
+    let decFreeMin = 0;
+    lineAhead.forEach(q => {
+      if (q.stage === 'bottling') return;
+      const qDecEnd = (q.liveWaitMin || 0) + (q.stage === 'pressing' && q.stageEndTs ? Math.max(0, (q.stageEndTs - Date.now()) / 60000) : (q.decanterMin || q.kg / DECANTER_KG_PER_MIN));
+      decFreeMin = Math.max(decFreeMin, qDecEnd + CHANGEOVER_MINUTES);
+    });
 
-    const estProc = Math.round(WEIGHING_MINUTES + MALAXING_MINUTES + 0.04 * weightKg);
-    const effAge = (ageHrs + estWait / 60) * contMult;
+    const oilStartMin = Math.round(Math.max(decFreeMin, tl.readyForOilMin));
+    const pickupMin = Math.round(oilStartMin + tl.decanterMin + tl.tailMin);
+    const effAge = (ageHrs + oilStartMin / 60) * contMult;
 
     let riskText = '✅ آمن (حموضة طبيعية)';
     let priorityScore = 1;
@@ -1207,8 +1330,8 @@
     else if (effAge > 24) { riskText = '🟡 متوسط (يُنصح بالعصر قريباً)'; priorityScore = 2; }
 
     const now = new Date();
-    const startDt = new Date(now.getTime() + dayOffset * 86400000 + estWait * 60000);
-    const endDt = new Date(startDt.getTime() + estProc * 60000);
+    const startDt = new Date(now.getTime() + dayOffset * 86400000 + oilStartMin * 60000);
+    const endDt = new Date(now.getTime() + dayOffset * 86400000 + pickupMin * 60000);
     const tCode = 'M-' + String(nextTicketCounter).padStart(3, '0');
 
     document.getElementById('tNum').textContent = tCode;
@@ -1216,7 +1339,9 @@
     document.getElementById('tWeight').innerHTML = `<span dir="ltr">${weightKg.toLocaleString()}</span> كغم`;
     document.getElementById('tMalax').innerHTML = `<span dir="ltr">${malaxCount}</span> خلاط (سعة <span dir="ltr">${maxCap.toLocaleString()}</span> كغم)`;
     document.getElementById('tLine').innerHTML = `الخط <span dir="ltr">#${assignedLine}</span>`;
-    document.getElementById('tWaitMin').innerHTML = `<span dir="ltr">${estWait}</span> دقيقة (<span dir="ltr">${lineAhead.length}</span> أمامك)`;
+    document.getElementById('tBreakdown').innerHTML = `${Math.round(tl.washTotalMin)}د غسيل • ${Math.round(tl.malaxMin)}د عجن • ${Math.round(tl.decanterMin)}د ديكانتر • ${Math.round(tl.tailMin)}د تعبئة`;
+    document.getElementById('tDurMin').innerHTML = formatShortHM(tl.totalDurationMin);
+    document.getElementById('tWaitMin').innerHTML = `بعد <span dir="ltr">${formatShortHM(oilStartMin)}</span> (<span dir="ltr">${lineAhead.length}</span> قبلك)`;
     document.getElementById('tStart').innerHTML = `<span dir="ltr">${startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
     document.getElementById('tEnd').innerHTML = `<span dir="ltr">${endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
     document.getElementById('tRisk').textContent = riskText;
@@ -1226,12 +1351,18 @@
 
     currentTicketObj = {
       ticket: tCode, name, phone, kg: weightKg, malax: malaxCount, line: assignedLine,
-      age: ageHrs, priorityScore, risk: riskText, liveWaitMin: estWait,
+      age: ageHrs, priorityScore, risk: riskText,
+      washTotalMin: tl.washTotalMin, decanterMin: tl.decanterMin, tailMin: tl.tailMin, totalDurationMin: tl.totalDurationMin,
+      liveWaitMin: oilStartMin, livePickupMin: pickupMin,
       stage: 'weighing',
-      stageEndTs: Date.now() + WEIGHING_MINUTES * 60 * 1000,
+      stageStartTs: Date.now(),
+      stageEndTs: Date.now() + WEIGHING_MINUTES * 60000,
+      malaxEndTs: 0,
       readyForOil: false,
+      readyToPickup: false,
       registeredAt: now.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
-      start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
+      start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
+      pickup: endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
     };
   }
 
@@ -1267,10 +1398,19 @@
     const q = liveQueue.find(x => x.ticket === ticketCode);
     if (!q) return;
     const nowTs = Date.now();
+    const tl = computeBatchTimeline(q.kg);
 
     if (q.stage === 'weighing') {
+      q.stage = 'washing';
+      q.stageStartTs = nowTs;
+      q.stageEndTs = nowTs + tl.washTotalMin * 60000;
+      q.malaxEndTs = nowTs + (tl.washM1Min + tl.malaxMin) * 60000;
+      q.readyForOil = false;
+    } else if (q.stage === 'washing') {
       q.stage = 'malaxing';
-      q.stageEndTs = nowTs + MALAXING_MINUTES * 60 * 1000;
+      q.stageStartTs = nowTs;
+      q.malaxEndTs = (q.malaxEndTs && q.malaxEndTs > nowTs) ? q.malaxEndTs : (nowTs + tl.malaxAfterWashMin * 60000);
+      q.stageEndTs = q.malaxEndTs;
       q.readyForOil = false;
     } else if (q.stage === 'malaxing') {
       const ln = millLines.find(x => x.id === q.line);
@@ -1279,21 +1419,31 @@
         alert('يوجد مزارع آخر زيته خارج الآن على نفس الخط. أنهِ عصره أولاً أو انتظر انتهاء دوره.');
         return;
       }
-      if (ln && ln.changeoverEndTs > nowTs) {
-        ln.changeoverEndTs = 0;
-      }
+      if (ln && ln.changeoverEndTs > nowTs) ln.changeoverEndTs = 0;
       q.stage = 'pressing';
-      q.stageEndTs = 0;
+      q.stageStartTs = nowTs;
+      q.stageEndTs = nowTs + tl.decanterMin * 60000;
       q.readyForOil = true;
       playBankChime();
-      showToast(`🛢️ الزيت خارج الآن: ${q.ticket} — ${q.name} (الخط ${q.line})`);
+      showToast(`🛢️ الزيت خارج الآن: ${q.ticket} — ${q.name} (الخط ${q.line} • ${Math.round(tl.decanterMin)}د)`);
     } else if (q.stage === 'pressing') {
+      q.stage = 'bottling';
+      q.stageStartTs = nowTs;
+      q.stageEndTs = nowTs + tl.tailMin * 60000;
+      q.readyToPickup = false;
+    } else if (q.stage === 'bottling') {
       openYieldModal(ticketCode);
       return;
     }
 
+    const statusMap = {
+      washing: 'غسيل وجرش',
+      malaxing: 'في الخلاط',
+      pressing: 'الزيت خارج الآن',
+      bottling: 'فرازة وتعبئة'
+    };
     const logItem = dailyLog.find(d => d.ticket === ticketCode);
-    if (logItem) logItem.status = q.stage === 'malaxing' ? 'في الخلاط' : 'الزيت خارج الآن';
+    if (logItem) logItem.status = statusMap[q.stage] || q.stage;
 
     saveState();
     renderControlRoom();
@@ -1333,7 +1483,7 @@
       return;
     }
     if (newTotal <= maxCap) {
-      box.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الإجمالي الجديد (${newTotal.toLocaleString()} كغم) يتّسع ضمن الـ ${q.malax} خلاطات (${maxCap.toLocaleString()} كغم) بدون إصدار تذكرة جديدة.</div>`;
+      const tlN = computeBatchTimeline(newTotal); box.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الإجمالي الجديد (${newTotal.toLocaleString()} كغم) يتّسع ضمن الـ ${q.malax} خلاطات.<br/>غسيل وجرش: <strong>${Math.round(tlN.washTotalMin)}د</strong> • ديكانتر: <strong>${Math.round(tlN.decanterMin)}د</strong> • إجمالي المدة: <strong>${formatShortHM(tlN.totalDurationMin)}</strong></div>`;
     } else {
       const overflowKg = newTotal - maxCap;
       const overflowMalax = Math.max(1, Math.ceil(overflowKg / 600));
@@ -1370,8 +1520,11 @@
 
     if (newTotal <= maxCap) {
       q.kg = newTotal;
+      const tlU = computeBatchTimeline(q.kg);
+      if (q.stage === 'washing') { q.stageEndTs = (q.stageStartTs || Date.now()) + tlU.washTotalMin * 60000; q.malaxEndTs = (q.stageStartTs || Date.now()) + (tlU.washM1Min + tlU.malaxMin) * 60000; }
+      else if (q.stage === 'pressing') { q.stageEndTs = (q.stageStartTs || Date.now()) + tlU.decanterMin * 60000; }
       if (logItem) logItem.kg = q.kg;
-      msg = `✅ تم تحديث التذكرة ${q.ticket} إلى ${q.kg} كغم وتحديث أوقات الجميع.`;
+      msg = `✅ تم تحديث التذكرة ${q.ticket} إلى ${q.kg} كغم (${formatShortHM(tlU.totalDurationMin)}) وتحديث أوقات الجميع.`;
     } else if (addOlivesMode === 'split') {
       const overflowKg = newTotal - maxCap;
       const overflowMalax = Math.max(1, Math.ceil(overflowKg / 600));
@@ -1403,7 +1556,10 @@
       msg = `✅ تم فصل الفائض: بقيت ${q.ticket} (${maxCap} كغم) وصدرت ${t2Code} (${overflowKg} كغم) على الخط #${t2Line}.`;
     } else {
       q.kg = newTotal;
-      q.malax = Math.max(1, Math.ceil(newTotal / 600));
+      const tlM = computeBatchTimeline(q.kg);
+      q.malax = tlM.malaxersNeeded;
+      if (q.stage === 'washing') { q.stageEndTs = (q.stageStartTs || Date.now()) + tlM.washTotalMin * 60000; q.malaxEndTs = (q.stageStartTs || Date.now()) + (tlM.washM1Min + tlM.malaxMin) * 60000; }
+      else if (q.stage === 'pressing') { q.stageEndTs = (q.stageStartTs || Date.now()) + tlM.decanterMin * 60000; }
       if (logItem) { logItem.kg = q.kg; logItem.malax = q.malax; }
       msg = `✅ تم دمج الوزن: أصبحت ${q.ticket} (${q.kg} كغم — ${q.malax} خلاط) وتحدّثت أوقات الجميع.`;
     }
@@ -1637,9 +1793,11 @@
     if (!q) return;
     let phone = String(q.phone || '').replace(/\D/g, '');
     if (phone.startsWith('0')) phone = '962' + phone.slice(1);
-    const stageTxt = q.stage === 'pressing'
-      ? 'الزيت خارج الآن! يرجى التوجه للاستلام.'
-      : `الانتظار المتبقي التقريبي: ${q.liveWaitMin || 0} دقيقة.`;
+    const stageTxt = q.stage === 'bottling'
+      ? 'اكتمل العصر (مرحلة التعبئة النهائية) — تفضل للاستلام.'
+      : (q.stage === 'pressing'
+        ? `الزيت خارج الآن! متبقي بالديكانتر نحو ${Math.round(q.stageEndTs ? Math.max(0, (q.stageEndTs - Date.now()) / 60000) : q.kg / DECANTER_KG_PER_MIN)} دقيقة.`
+        : `بدء خروج الزيت المتوقع بعد ${formatShortHM(q.liveWaitMin || 0)} | المدة الكلية: ${formatShortHM(q.totalDurationMin || computeBatchTimeline(q.kg).totalDurationMin)}.`);
     const msg = `مرحباً ${q.name}، تحديث دورك في معصرة الزيتون (${q.ticket}): الخط #${q.line} | الوزن: ${q.kg} كغم | ${stageTxt}`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
@@ -1657,43 +1815,60 @@
 
     const tbody = document.getElementById('liveQueueBody');
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="color:var(--muted); padding:18px;">لا توجد نتائج مطابقة أو الطابور فارغ حالياً.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted); padding:18px;">لا توجد نتائج مطابقة أو الطابور فارغ حالياً.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = filtered.map(q => {
+      const tl = computeBatchTimeline(q.kg);
       let stageHtml = '';
-      let nextBtnLabel = '⏭️ للخلاط';
+      let nextBtnLabel = '⏭️ للغسيل';
       if (q.stage === 'weighing') {
-        const rem = q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : '';
-        stageHtml = `<span style="color:#1d4ed8; font-weight:700;">⚖️ توزين وغسيل (${rem})</span>`;
+        const rem = q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : formatCountdown(tl.weighMin * 60000);
+        stageHtml = `<span style="color:#1d4ed8; font-weight:700;">⚖️ توزين (${rem})</span>`;
+        nextBtnLabel = '⏭️ للغسيل';
+      } else if (q.stage === 'washing') {
+        const rem = q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : formatCountdown(tl.washTotalMin * 60000);
+        stageHtml = `<span style="color:#0284c7; font-weight:700;">🚿 غسيل وجرش (${rem})</span><br/><small style="color:#64748b;">عجن خ1 بدأ بالتوازي</small>`;
         nextBtnLabel = '⏭️ للخلاط';
       } else if (q.stage === 'malaxing') {
-        const rem = q.readyForOil ? 'جاهز للزيت' : (q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : '');
-        stageHtml = `<span style="color:#92400e; font-weight:700;">🟡 في الخلاط (${rem})</span>`;
+        const endRef = q.malaxEndTs || q.stageEndTs;
+        const rem = q.readyForOil ? 'جاهز للزيت' : (endRef ? formatCountdown(endRef - nowTs) : formatCountdown(tl.malaxMin * 60000));
+        stageHtml = `<span style="color:#92400e; font-weight:700;">🟡 عجن 45د (${rem})</span>`;
         nextBtnLabel = '🛢️ بدء الزيت';
+      } else if (q.stage === 'pressing') {
+        const rem = q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : formatCountdown(tl.decanterMin * 60000);
+        stageHtml = `<span style="color:#065f46; font-weight:800;">🛢️ ديكانتر (${rem})</span>`;
+        nextBtnLabel = '🫙 للتعبئة';
       } else {
-        stageHtml = `<span style="color:#065f46; font-weight:800;">🛢️ الزيت خارج الآن</span>`;
+        const rem = q.readyToPickup ? 'جاهز للتسليم' : (q.stageEndTs ? formatCountdown(q.stageEndTs - nowTs) : formatCountdown(tl.tailMin * 60000));
+        stageHtml = `<span style="color:#047857; font-weight:800;">🫙 فرازة وتعبئة (${rem})</span>`;
         nextBtnLabel = '✅ إنهاء وتوثيق';
       }
 
-      const waitDisplay = q.stage === 'pressing' ? 'الآن' : `${q.liveWaitMin || 0} دقيقة`;
+      const oilStartDt = new Date(nowTs + (q.liveWaitMin || 0) * 60000);
+      const pickupDt = new Date(nowTs + (q.livePickupMin || Math.round(tl.totalDurationMin)) * 60000);
+      const oilStartDisplay = (q.stage === 'pressing' || q.stage === 'bottling')
+        ? 'الآن'
+        : `${oilStartDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}<br/><small style="color:#64748b;">بعد ${formatShortHM(q.liveWaitMin || 0)}</small>`;
+      const durDisplay = `<strong>${formatShortHM(tl.totalDurationMin)}</strong><br/><small style="color:#64748b;">استلام ${pickupDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</small>`;
       const safeTicket = escapeHtml(q.ticket);
 
       return `
         <tr>
           <td><strong>${safeTicket}</strong></td>
           <td>${escapeHtml(q.name)}</td>
-          <td><strong>${q.kg}</strong></td>
+          <td><strong>${q.kg.toLocaleString()}</strong></td>
           <td>${q.malax}</td>
           <td>الخط ${q.line}</td>
-          <td>${waitDisplay}</td>
+          <td>${oilStartDisplay}</td>
+          <td>${durDisplay}</td>
           <td>${escapeHtml(q.risk)}</td>
           <td>${stageHtml}</td>
           <td class="action-cell">
             <button class="btn-sm btn-edit" onclick="addOlivesToTicket('${safeTicket}')" title="إضافة زيتون وتحديث أوقات الجميع">➕ وزن</button>
             <button class="btn-sm btn-move" onclick="openMoveModal('${safeTicket}')" title="نقل الحمولة لخط آخر">⇄ نقل</button>
-            <button class="btn-sm ${q.stage === 'pressing' ? 'btn-finish' : ''}" onclick="advanceStage('${safeTicket}')">${nextBtnLabel}</button>
+            <button class="btn-sm ${q.stage === 'bottling' ? 'btn-finish' : ''}" onclick="advanceStage('${safeTicket}')">${nextBtnLabel}</button>
             <button class="btn-sm btn-wa-sm" onclick="sendQueueWhatsApp('${safeTicket}')" title="إرسال تحديث واتساب">📲</button>
             <button class="btn-sm btn-danger" onclick="cancelTicket('${safeTicket}')" title="إلغاء وحذف الدور">🗑️</button>
           </td>
@@ -1705,7 +1880,7 @@
   function sendWhatsApp() {
     let phone = document.getElementById('fPhone').value.replace(/\D/g, '');
     if (phone.startsWith('0')) phone = '962' + phone.slice(1);
-    const msg = `مرحباً ${currentTicketObj.name}، تذكرة دورك في معصرة الزيتون هي (${currentTicketObj.ticket}). الخط المخصص: الخط ${currentTicketObj.line} | الوزن: ${currentTicketObj.kg} كغم | موعد البدء المتوقع: ${currentTicketObj.start}.`;
+    const msg = `مرحباً ${currentTicketObj.name}، تذكرة دورك (${currentTicketObj.ticket}): الخط #${currentTicketObj.line} | الوزن: ${currentTicketObj.kg} كغم | المدة الكلية: ${formatShortHM(currentTicketObj.totalDurationMin || 85)} | بدء الزيت: ${currentTicketObj.start} | الاستلام المتوقع: ${currentTicketObj.pickup}.`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 

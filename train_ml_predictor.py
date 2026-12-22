@@ -120,7 +120,7 @@ print("\n=== 2. Per-Policy Predictability Comparison (Strict CRN Test Rows) ==="
 print(df_pol.to_string(index=False))
 
 metrics_dict = {
-    "version": "v3.0",
+    "version": "v3.4",
     "engine": engine_name,
     "train_rows": int(train_mask.sum()),
     "test_rows": int((~train_mask).sum()),
@@ -134,7 +134,7 @@ metrics_dict = {
 # Save overall models & metadata bundle for closed-loop Streamlit integration
 with open("results/surrogate_ml_models.pkl", "wb") as f:
     pickle.dump({
-        "version": "v3.0",
+        "version": "v3.4",
         "engine": engine_name,
         "reg": reg_all,
         "clf": clf_all,
@@ -154,7 +154,7 @@ fig, axes = plt.subplots(1, 2, figsize=(13.5, 5), dpi=300)
 
 colors = ["#1b365d", "#2a7b88", "#d9822b", "#2e7d32", "#7b1fa2"]
 axes[0].bar(df_pol["Policy"], df_pol["Wait_R2"], color=colors, edgecolor="black", alpha=0.9)
-axes[0].set_title("Wait-Time Predictability (R²) by Scheduling Policy (v3.0 CRN)", fontweight="bold")
+axes[0].set_title("Wait-Time Predictability (R²) by Scheduling Policy (v3.4 CRN)", fontweight="bold")
 axes[0].set_ylabel("Out-of-Sample R² Score")
 axes[0].tick_params(axis="x", rotation=15)
 axes[0].grid(axis="y", linestyle=":", alpha=0.6)

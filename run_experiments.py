@@ -89,7 +89,7 @@ for policy in POLICIES:
 
 df_summary = pd.DataFrame(summary_rows)
 df_summary.to_csv("results/summary_comparison.csv", index=False)
-print("\n=== 30-Replication Summary (v3.0: Strict CRN, Time-Weighted Lines, Weight Scaling) ===")
+print("\n=== 30-Replication Summary (v3.4: Strict CRN, Time-Weighted Lines, Weight Scaling) ===")
 print(df_summary.to_string(index=False))
 
 # Sensitivity Analysis
@@ -135,7 +135,7 @@ hyb_brk = df_sens[df_sens["Scenario"] == "HYBRID (Base + Breakdowns)"].iloc[0]
 hyb_nobrk = df_sens[df_sens["Scenario"] == "HYBRID (No Breakdowns)"].iloc[0]
 
 run_meta = {
-    "version": "v3.0",
+    "version": "v3.4",
     "crn_verified": bool(crn_check),
     "total_rows": int(len(df_train)),
     "best_policy": str(best_row["Policy"]),
@@ -174,4 +174,4 @@ axes[1].grid(axis="y", linestyle=":", alpha=0.6)
 
 plt.tight_layout()
 plt.savefig("results/scenario_comparison_30runs.png", dpi=300)
-print("\nSaved v3.0 charts, CSVs, and run_metadata.json in results/ folder!")
+print("\nSaved v3.4 charts, CSVs, and run_metadata.json in results/ folder!")
