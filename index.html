@@ -1027,7 +1027,8 @@
     const activeN = Math.max(1, activeHealthy.length);
     const currentCapacityPerHr = activeN * LINE_CAPACITY_KG_PER_HR;
     const changeoverHrs = totalFarmers > activeN ? (((totalFarmers - activeN) * CHANGEOVER_MINUTES) / (60 * activeN)) : 0;
-    const estHoursAll = totalKg > 0 ? ((totalKg / currentCapacityPerHr) + changeoverHrs) : 0;
+    const maxPickupMin = liveQueue.reduce((mx, q) => Math.max(mx, Number(q.livePickupMin || q.totalDurationMin || 0)), 0);
+    const estHoursAll = totalKg > 0 ? (maxPickupMin / 60.0) : 0;
 
     // Daily oil yield KPI calculation
     const yieldItems = dailyLog.filter(d => Number(d.oilKg) > 0 && Number(d.kg) > 0);
@@ -1162,7 +1163,7 @@
 
     const faultCard = document.getElementById('crFaultCard');
     faultCard.className = stats.faultLines.length === 0 ? 'kpi ok' : 'kpi red';
-    document.getElementById('crActiveLines').textContent = `${stats.activeHealthy.length} / 4`;
+    document.getElementById('crActiveLines').innerHTML = `<span dir="ltr">${stats.activeHealthy.length} / 4</span>`;
     document.getElementById('crFaults').textContent = stats.faultLines.length === 0
       ? 'تُفتح الخطوط تلقائياً كل 4,200 كغم'
       : `${stats.faultLines.length} خط متوقف للصيانة`;
@@ -1312,16 +1313,63 @@
     const maxCap = malaxCount * MALAXER_CAP_KG;
 
     const assignedLine = getTargetLineForNewLoad(weightKg);
-    const lineAhead = liveQueue.filter(q => q.line === assignedLine);
-    let decFreeMin = 0;
-    lineAhead.forEach(q => {
-      if (q.stage === 'bottling') return;
-      const qDecEnd = (q.liveWaitMin || 0) + (q.stage === 'pressing' && q.stageEndTs ? Math.max(0, (q.stageEndTs - Date.now()) / 60000) : (q.decanterMin || q.kg / DECANTER_KG_PER_MIN));
-      decFreeMin = Math.max(decFreeMin, qDecEnd + CHANGEOVER_MINUTES);
-    });
+    const nowTs = Date.now();
+    const stageRank = { bottling: 5, pressing: 4, malaxing: 3, washing: 2, weighing: 1 };
+    const previewRisk = (ageHrs + tl.readyForOilMin / 60) * contMult;
+    const previewPrio = previewRisk > 36 ? 3 : (previewRisk > 24 ? 2 : 1);
 
-    const oilStartMin = Math.round(Math.max(decFreeMin, tl.readyForOilMin));
-    const pickupMin = Math.round(oilStartMin + tl.decanterMin + tl.tailMin);
+    const lineLoads = liveQueue.filter(q => q.line === assignedLine);
+    const simItem = { ticket: '__preview__', kg: weightKg, line: assignedLine, stage: 'weighing', priorityScore: previewPrio, _isPreview: true };
+    const mergedLine = [...lineLoads, simItem].sort((a, b) =>
+      (stageRank[b.stage] - stageRank[a.stage]) ||
+      ((b.priorityScore || 1) - (a.priorityScore || 1)) ||
+      (a.kg - b.kg)
+    );
+
+    let decFreeMin = 0;
+    let simOilStart = tl.readyForOilMin;
+    let simPickup = tl.totalDurationMin;
+    let aheadCount = 0;
+
+    for (const q of mergedLine) {
+      const qTl = computeBatchTimeline(q.kg);
+      const stg = q.stage || 'weighing';
+      let oStart = 0, dEnd = 0, pMin = 0;
+      if (stg === 'bottling') {
+        const remTail = q.stageEndTs ? Math.max(0, (q.stageEndTs - nowTs) / 60000) : qTl.tailMin;
+        oStart = 0; dEnd = 0; pMin = remTail;
+      } else if (stg === 'pressing') {
+        const remDec = q.stageEndTs ? Math.max(0, (q.stageEndTs - nowTs) / 60000) : qTl.decanterMin;
+        oStart = 0; dEnd = remDec; pMin = remDec + qTl.tailMin;
+      } else {
+        let ownReady = qTl.readyForOilMin;
+        if (stg === 'malaxing') {
+          const endRef = q.malaxEndTs || q.stageEndTs;
+          ownReady = endRef ? Math.max(0, (endRef - nowTs) / 60000) : qTl.malaxAfterWashMin;
+        } else if (stg === 'washing') {
+          const mEnd = q.malaxEndTs;
+          ownReady = mEnd ? Math.max(0, (mEnd - nowTs) / 60000) : Math.max(qTl.washRemMin, qTl.malaxMin);
+        } else if (stg === 'weighing' && q.stageEndTs) {
+          const remW = Math.max(0, (q.stageEndTs - nowTs) / 60000);
+          ownReady = remW + qTl.washM1Min + qTl.malaxMin;
+        }
+        oStart = Math.max(decFreeMin, ownReady);
+        dEnd = oStart + qTl.decanterMin;
+        pMin = dEnd + qTl.tailMin;
+      }
+      if (q._isPreview) {
+        simOilStart = oStart;
+        simPickup = pMin;
+        break;
+      }
+      aheadCount++;
+      if (stg !== 'bottling') {
+        decFreeMin = Math.max(decFreeMin, dEnd + CHANGEOVER_MINUTES);
+      }
+    }
+
+    const oilStartMin = Math.round(simOilStart);
+    const pickupMin = Math.round(simPickup);
     const effAge = (ageHrs + oilStartMin / 60) * contMult;
 
     let riskText = '✅ آمن (حموضة طبيعية)';
@@ -1339,9 +1387,9 @@
     document.getElementById('tWeight').innerHTML = `<span dir="ltr">${weightKg.toLocaleString()}</span> كغم`;
     document.getElementById('tMalax').innerHTML = `<span dir="ltr">${malaxCount}</span> خلاط (سعة <span dir="ltr">${maxCap.toLocaleString()}</span> كغم)`;
     document.getElementById('tLine').innerHTML = `الخط <span dir="ltr">#${assignedLine}</span>`;
-    document.getElementById('tBreakdown').innerHTML = `${Math.round(tl.washTotalMin)}د غسيل • ${Math.round(tl.malaxMin)}د عجن • ${Math.round(tl.decanterMin)}د ديكانتر • ${Math.round(tl.tailMin)}د تعبئة`;
-    document.getElementById('tDurMin').innerHTML = formatShortHM(tl.totalDurationMin);
-    document.getElementById('tWaitMin').innerHTML = `بعد <span dir="ltr">${formatShortHM(oilStartMin)}</span> (<span dir="ltr">${lineAhead.length}</span> قبلك)`;
+    document.getElementById('tBreakdown').innerHTML = `<span dir="ltr">${Math.round(tl.washTotalMin)}د غسيل • ${Math.round(tl.malaxMin)}د عجن • ${Math.round(tl.decanterMin)}د ديكانتر • ${Math.round(tl.tailMin)}د تعبئة</span>`;
+    document.getElementById('tDurMin').innerHTML = `<span dir="ltr">${formatShortHM(tl.totalDurationMin)}</span>`;
+    document.getElementById('tWaitMin').innerHTML = `بعد <span dir="ltr">${formatShortHM(oilStartMin)}</span> (<span dir="ltr">${aheadCount}</span> قبلك)`;
     document.getElementById('tStart').innerHTML = `<span dir="ltr">${startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
     document.getElementById('tEnd').innerHTML = `<span dir="ltr">${endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
     document.getElementById('tRisk').textContent = riskText;
