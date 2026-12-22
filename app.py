@@ -24,7 +24,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-REPO_URL = "https://github.com/majditawalbeh93/olive-mill-simulator"
 LIVE_URL = "https://majditawalbeh93.github.io/olive-mill-simulator/"
 LIVE_STATE_PATH = "results/live_mill_state.json"
 MALAX_MINUTES = 45
@@ -109,7 +108,6 @@ TEXT = {
         "sb_yield": "متوسط التصافي اليوم",
         "sidebar_links_title": "الوصول السريع",
         "link_live": "🏭 غرفة التحكم وشاشة الصالة",
-        "link_repo": "💻 الكود المصدري (GitHub)",
         "badge_left": "🫒 نظام التشغيل الذكي لمعصرة الزيتون",
         "badge_right": "4 خطوط × 7 خلاطات • 28 خلاطاً",
         "hero_title": "إدارة وتشغيل معصرة الزيتون",
@@ -345,7 +343,6 @@ TEXT = {
         "sb_yield": "Avg Yield Today",
         "sidebar_links_title": "Quick Links",
         "link_live": "🏭 Live Control Room & TV",
-        "link_repo": "💻 Source Code (GitHub)",
         "badge_left": "🫒 Smart Olive Mill Operating System",
         "badge_right": "4 Lines × 7 Malaxers • 28 Units",
         "hero_title": "Olive Mill Operations & Management",
@@ -1211,7 +1208,6 @@ with st.sidebar:
         </div>
         <div style="font-size:0.81rem; font-weight:800; color:#182b1b; margin:12px 0 6px 0;">{t['sidebar_links_title']}</div>
         <a class="sb-link" href="{LIVE_URL}" target="_blank">{t['link_live']}</a>
-        <a class="sb-link" href="{REPO_URL}" target="_blank">{t['link_repo']}</a>
         """),
         unsafe_allow_html=True,
     )
