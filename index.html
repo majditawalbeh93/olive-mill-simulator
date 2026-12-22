@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التوأم الرقمي لمعصرة الزيتون v3.0 | نظام التشغيل الحقيقي</title>
+  <title>نظام إدارة وتشغيل معصرة الزيتون v3.3 | غرفة التحكم والتذاكر</title>
   <style>
     :root {
       --olive-dark: #182b1b;
@@ -246,11 +246,11 @@
     <div class="header-top">
       <span class="badge">🫒 النمذجة والمحاكاة (315330) — جامعة عجلون الوطنية</span>
       <a class="badge" href="https://github.com/majditawalbeh93/olive-mill-simulator" target="_blank">
-        ⚡ Python SimPy v3.0 (Strict CRN) + XGBoost Digital Twin ↗
+        4 خطوط إنتاج × 7 خلاطات • 28 خلاطاً ↗
       </a>
     </div>
-    <h1>التوأم الرقمي وغرفة التحكم والسيطرة لمعصرة الزيتون (v3.0)</h1>
-    <p>تدرّج تلقائي ويدوي • فصل تلقائي للتذاكر (Split-Ticket) • توثيق كمية الزيت ونسبة التصافي • تنبيه صوتي لصالة الانتظار</p>
+    <h1>غرفة التحكم والسيطرة لمعصرة الزيتون (v3.3)</h1>
+    <p>تدرّج تلقائي ويدوي للمراحل • إضافة زيتون وفصل التذكرة لأي دور قائم • توثيق كمية الزيت ونسبة التصافي • تنبيه صوتي للصالة</p>
   </div>
 </header>
 
@@ -258,7 +258,7 @@
   <div class="tabs no-print">
     <button class="tab-btn active" onclick="switchTab('control', this)">🏭 غرفة التحكم والسيطرة (28 خلاطاً)</button>
     <button class="tab-btn" onclick="switchTab('ticket', this)">🎫 تذكرة الدور والطابور الحي</button>
-    <button class="tab-btn" onclick="switchTab('results', this)">📊 نتائج Python SimPy و XGBoost</button>
+    <button class="tab-btn" onclick="switchTab('results', this)">📊 أداء المعصرة ومقارنة السياسات</button>
     <button class="sound-btn on" id="soundToggleBtn" onclick="toggleSound()">🔊 التنبيه الصوتي: مفعّل</button>
     <button class="tv-btn" onclick="toggleTV(true)">📺 وضع شاشة التلفزيون (TV Mode)</button>
   </div>
@@ -318,12 +318,11 @@
   <section id="tab-ticket" class="tab-panel">
     <div class="ticket-grid">
       <div class="card no-print">
-        <h2>إصدار تذكرة دور جديدة (مع فصل تلقائي Split-Ticket وحفظ في السجل اليومي)</h2>
+        <h2>إصدار تذكرة دور جديدة</h2>
         <div class="form-grid">
           <div class="field"><label>اسم المزارع</label><input type="text" id="fName" placeholder="أدخل اسم المزارع..." value="" oninput="updateTicket()" /></div>
           <div class="field"><label>رقم الهاتف (للواتساب)</label><input type="text" id="fPhone" placeholder="079xxxxxxx" value="" oninput="updateTicket()" /></div>
-          <div class="field"><label>الوزن الحالي (كغم)</label><input type="number" id="currKg" value="600" min="100" max="5000" step="50" oninput="updateTicket()" /></div>
-          <div class="field"><label>الزيادة المتوقعة قبل الموعد (كغم)</label><input type="number" id="expExtraKg" value="0" min="0" max="5000" step="50" oninput="updateTicket()" /></div>
+          <div class="field"><label>وزن الزيتون (كغم)</label><input type="number" id="currKg" value="600" min="100" max="10000" step="50" oninput="updateTicket()" /></div>
           <div class="field">
             <label>عمر القطاف</label>
             <select id="harvestAge" onchange="updateTicket()">
@@ -350,12 +349,8 @@
               <option value="2">بعد غد (+2 يوم)</option>
             </select>
           </div>
-          <div class="field">
-            <label>زيادة مفاجئة عند الوصول (Split-Ticket)</label>
-            <input type="number" id="unannKg" value="0" min="0" max="2000" step="50" oninput="updateTicket()" />
-          </div>
         </div>
-        <div id="splitBox"></div>
+        <p style="margin:10px 0 0; font-size:0.82rem; color:var(--muted);">💡 إذا أحضر مزارع لديه دور سابق كمية زيتون إضافية، اضغط <strong>➕ وزن</strong> بجانب تذكرته في جدول الطابور بالأسفل لتطبيق السعة أو فصل تذكرة جديدة.</p>
         <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.84rem; color:var(--olive-dark); cursor:pointer;">
           <input type="checkbox" id="autoDownloadCsv" />
           تحديث وتنزيل ملف السجل (CSV) تلقائياً مع كل تسجيل دور جديد
@@ -371,14 +366,14 @@
           </div>
           <div class="ticket-number" id="tNum">M-001</div>
           <div class="ticket-row"><span>اسم المزارع</span><span id="tName">—</span></div>
-          <div class="ticket-row"><span>الوزن الإجمالي الفعلي</span><span id="tWeight">600 كغم</span></div>
+          <div class="ticket-row"><span>وزن الزيتون</span><span id="tWeight"><span dir="ltr">600</span> كغم</span></div>
           <div class="ticket-row"><span>الخلاطات المحجوزة</span><span id="tMalax">1 خلاط</span></div>
           <div class="ticket-row"><span>خط العصر المخصص</span><span id="tLine">الخط 1</span></div>
-          <div class="ticket-row"><span>مدة الانتظار المتوقعة</span><span id="tWaitMin">5 دقائق</span></div>
+          <div class="ticket-row"><span>مدة الانتظار المتوقعة</span><span id="tWaitMin"><span dir="ltr">5</span> دقيقة</span></div>
           <div class="ticket-row"><span>موعد بدء العصر</span><span id="tStart">—</span></div>
           <div class="ticket-row"><span>موعد استلام الزيت</span><span id="tEnd">—</span></div>
-          <div class="ticket-row"><span>تقييم خطر الحموضة الحقيقي</span><span id="tRisk">—</span></div>
-          <div id="tSplitNote" style="display:none; margin-top:8px; font-size:0.8rem; background:#fffbeb; color:#92400e; padding:7px 10px; border-radius:8px; border:1px solid #fcd34d; text-align:center;"></div>
+          <div class="ticket-row"><span>حالة جودة الزيتون</span><span id="tRisk">—</span></div>
+          
           <div class="qr-wrap">
             <img id="tQr" src="" alt="QR Code" />
             <div style="font-size:0.74rem; color:var(--muted);">امسح الكود لمتابعة دورك</div>
@@ -416,34 +411,32 @@
 
   <!-- TAB 3: SIMPY & XGBOOST OPERATIONAL RESULTS -->
   <section id="tab-results" class="tab-panel">
-    <div style="font-size:0.83rem; color:var(--muted); margin-bottom:10px;" id="resultsSyncStatus">
-      جاري تحميل أحدث نتائج المحاكاة ونموذج الذكاء الاصطناعي من مجلد results/...
-    </div>
+
     <div class="kpi-grid">
       <div class="kpi ok">
         <div class="kpi-label" id="kpiBestLabel">أفضل تقليل للانتظار (HYBRID)</div>
-        <div class="kpi-val" id="kpiBestVal">34.14%</div>
-        <div class="kpi-sub" id="kpiBestSub">من 182.77 إلى 120.38 دقيقة (p &lt; 0.0001)</div>
+        <div class="kpi-val" id="kpiBestVal">31.98%</div>
+        <div class="kpi-sub" id="kpiBestSub">من 203.49 إلى 138.41 دقيقة</div>
       </div>
       <div class="kpi gold">
         <div class="kpi-label">توفير ساعات العمل الإضافي</div>
-        <div class="kpi-val" id="kpiOtVal">-0.83 ساعة/يوم</div>
-        <div class="kpi-sub" id="kpiOtSub">من 8.85 ساعة (FIFO) إلى 8.02 ساعة (HYBRID)</div>
+        <div class="kpi-val" id="kpiOtVal">-1.57 ساعة/يوم</div>
+        <div class="kpi-sub" id="kpiOtSub">من 9.62 ساعة (FIFO) إلى 8.05 ساعة (HYBRID)</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">أثر الأعطال والتنظيف على الانتظار</div>
-        <div class="kpi-val" id="kpiBrkVal">+21.33 دقيقة</div>
-        <div class="kpi-sub" id="kpiBrkSub">يزيد الإضافي +1.91 ساعة/يوم عند التوقف</div>
+        <div class="kpi-val" id="kpiBrkVal">+18.99 دقيقة</div>
+        <div class="kpi-sub" id="kpiBrkSub">يزيد الإضافي +0.83 ساعة/يوم عند التوقف</div>
       </div>
       <div class="kpi blue">
-        <div class="kpi-label">دقة نموذج الذكاء الاصطناعي (XGBoost)</div>
-        <div class="kpi-val" id="kpiMlAccVal">98.64%</div>
-        <div class="kpi-sub" id="kpiMlAccSub">تصنيف خطر الحموضة (ROC-AUC = 0.999)</div>
+        <div class="kpi-label">دقة توقّع خطر الحموضة</div>
+        <div class="kpi-val" id="kpiMlAccVal">99.31%</div>
+        <div class="kpi-sub" id="kpiMlAccSub"><span dir="ltr">ROC-AUC = 0.9990</span></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>مقارنة الكفاءة التشغيلية للسياسات الخمس (30 تكراراً — <span dir="ltr">results/summary_comparison.csv</span>)</h2>
+      <h2>مقارنة الكفاءة التشغيلية لأنظمة الجدولة</h2>
       <div style="overflow-x:auto;">
         <table id="summaryTable">
           <thead>
@@ -458,12 +451,12 @@
     </div>
 
     <div class="card">
-      <h2>الرسم البياني لمحاكاة 30 تكراراً (<span dir="ltr">results/scenario_comparison_30runs.png</span>)</h2>
+      <h2>مقارنة أوقات الانتظار ومراحل عنق الزجاجة</h2>
       <img class="chart-img" src="results/scenario_comparison_30runs.png" alt="نتائج SimPy v3.0" />
     </div>
 
     <div class="card">
-      <h2>تقييم نموذج التنبؤ بالذكاء الاصطناعي (XGBoost) لكل سياسة (<span dir="ltr">results/ml_policy_comparison.csv</span>)</h2>
+      <h2>دقة التنبؤ حسب نظام الجدولة</h2>
       <div style="overflow-x:auto;">
         <table id="mlPolicyTable">
           <thead>
@@ -478,7 +471,7 @@
     </div>
 
     <div class="card">
-      <h2>الرسم البياني لتقييم XGBoost وأهمية العوامل (<span dir="ltr">results/ml_surrogate_evaluation.png</span>)</h2>
+      <h2>أهم العوامل المؤثرة في وقت الانتظار</h2>
       <img class="chart-img" src="results/ml_surrogate_evaluation.png" alt="تقييم نموذج XGBoost" />
     </div>
   </section>
@@ -520,6 +513,23 @@
     <div class="modal-actions">
       <button class="btn-primary" style="margin-top:0;" onclick="confirmMoveLine()">✅ تنفيذ النقل وتحديث الأوقات</button>
       <button onclick="closeModal('moveModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: ADD OLIVES TO EXISTING TICKET (WITH REAL SPLIT-TICKET) -->
+<div class="modal-backdrop" id="addOlivesModal">
+  <div class="modal-box">
+    <h3>➕ إضافة زيتون لتذكرة قائمة</h3>
+    <div class="modal-meta" id="addOlivesMeta"></div>
+    <div class="field">
+      <label>كمية الزيتون الإضافية (كغم — أو سالب لتقليل الوزن)</label>
+      <input type="number" id="addOlivesExtraKg" value="300" step="50" oninput="previewAddOlives()" />
+    </div>
+    <div id="addOlivesPreviewBox"></div>
+    <div class="modal-actions">
+      <button class="btn-finish" onclick="confirmAddOlives()">✅ اعتماد التحديث وتحديث الأوقات</button>
+      <button onclick="closeModal('addOlivesModal')">إلغاء</button>
     </div>
   </div>
 </div>
@@ -588,6 +598,8 @@
   let splitOverflowMode = 'split';
   let activeYieldTicket = null;
   let activeMoveTicket = null;
+  let activeAddTicket = null;
+  let addOlivesMode = 'split';
   let toastTimer = null;
 
   // Web Audio API Chime (zero external files, works 100% offline on GitHub Pages)
@@ -681,6 +693,7 @@
     if (e.key === 'Escape') {
       closeModal('yieldModal');
       closeModal('moveModal');
+      closeModal('addOlivesModal');
     }
   });
 
@@ -1170,35 +1183,22 @@
   function updateTicket() {
     const name = document.getElementById('fName').value.trim() || 'مزارع';
     const phone = document.getElementById('fPhone').value.trim() || '';
-    const currKg = Math.max(0, Number(document.getElementById('currKg').value) || 0);
-    const expExtra = Math.max(0, Number(document.getElementById('expExtraKg').value) || 0);
-    const unann = Math.max(0, Number(document.getElementById('unannKg').value) || 0);
+    const weightKg = Math.max(100, Number(document.getElementById('currKg').value) || 600);
     const ageHrs = Number(document.getElementById('harvestAge').value) || 12;
     const contMult = Number(document.getElementById('containerType').value) || 1.0;
     const dayOffset = Number(document.getElementById('dayOffset').value) || 0;
 
-    const bookedKg = currKg + expExtra;
-    const bookedMalax = Math.max(1, Math.ceil(bookedKg / 600));
-    const maxCap = bookedMalax * 600;
-    const totalWithUnann = bookedKg + unann;
-    const hasOverflow = unann > 0 && totalWithUnann > maxCap;
-    const overflowKg = hasOverflow ? (totalWithUnann - maxCap) : 0;
+    const malaxCount = Math.max(1, Math.ceil(weightKg / 600));
+    const maxCap = malaxCount * 600;
 
-    let effectiveKg = totalWithUnann;
-    let effectiveMalax = Math.max(1, Math.ceil(totalWithUnann / 600));
-    if (hasOverflow && splitOverflowMode === 'split') {
-      effectiveKg = maxCap;
-      effectiveMalax = bookedMalax;
-    }
-
-    const assignedLine = getTargetLineForNewLoad(effectiveKg);
+    const assignedLine = getTargetLineForNewLoad(weightKg);
     const lineAhead = liveQueue.filter(q => q.line === assignedLine);
     const lineAheadKg = lineAhead.reduce((s, q) => s + q.kg, 0);
     const estWait = lineAhead.length === 0
       ? WEIGHING_MINUTES
       : Math.round((lineAheadKg / LINE_CAPACITY_KG_PER_HR) * 60 + (lineAhead.length * CHANGEOVER_MINUTES));
 
-    const estProc = Math.round(WEIGHING_MINUTES + MALAXING_MINUTES + 0.04 * effectiveKg);
+    const estProc = Math.round(WEIGHING_MINUTES + MALAXING_MINUTES + 0.04 * weightKg);
     const effAge = (ageHrs + estWait / 60) * contMult;
 
     let riskText = '✅ آمن (حموضة طبيعية)';
@@ -1210,70 +1210,28 @@
     const startDt = new Date(now.getTime() + dayOffset * 86400000 + estWait * 60000);
     const endDt = new Date(startDt.getTime() + estProc * 60000);
     const tCode = 'M-' + String(nextTicketCounter).padStart(3, '0');
-    const tCode2 = 'M-' + String(nextTicketCounter + 1).padStart(3, '0');
 
     document.getElementById('tNum').textContent = tCode;
     document.getElementById('tName').textContent = name;
-    document.getElementById('tWeight').textContent = `${effectiveKg} كغم`;
-    document.getElementById('tMalax').textContent = `${effectiveMalax} خلاط (سعة ${effectiveMalax * 600} كغم)`;
-    document.getElementById('tLine').textContent = `الخط ${assignedLine} (تشغيل موفّر)`;
-    document.getElementById('tWaitMin').textContent = `${estWait} دقيقة (${lineAhead.length} أمامك على الخط)`;
-    document.getElementById('tStart').textContent = startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
-    document.getElementById('tEnd').textContent = endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('tWeight').innerHTML = `<span dir="ltr">${weightKg.toLocaleString()}</span> كغم`;
+    document.getElementById('tMalax').innerHTML = `<span dir="ltr">${malaxCount}</span> خلاط (سعة <span dir="ltr">${maxCap.toLocaleString()}</span> كغم)`;
+    document.getElementById('tLine').innerHTML = `الخط <span dir="ltr">#${assignedLine}</span>`;
+    document.getElementById('tWaitMin').innerHTML = `<span dir="ltr">${estWait}</span> دقيقة (<span dir="ltr">${lineAhead.length}</span> أمامك)`;
+    document.getElementById('tStart').innerHTML = `<span dir="ltr">${startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
+    document.getElementById('tEnd').innerHTML = `<span dir="ltr">${endDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}</span>`;
     document.getElementById('tRisk').textContent = riskText;
 
-    const qrData = encodeURIComponent(`Ticket:${tCode}|Farmer:${name}|Line:${assignedLine}|Kg:${effectiveKg}`);
+    const qrData = encodeURIComponent(`Ticket:${tCode}|Farmer:${name}|Line:${assignedLine}|Kg:${weightKg}`);
     document.getElementById('tQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
 
-    const splitBox = document.getElementById('splitBox');
-    const splitNote = document.getElementById('tSplitNote');
-    const issueBtn = document.getElementById('issueBtn');
-
-    if (unann > 0 && !hasOverflow) {
-      splitBox.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الوزن الجديد (${totalWithUnann} كغم) ضمن سعة الـ ${bookedMalax} خلاطات (${maxCap} كغم).</div>`;
-      splitNote.style.display = 'none';
-      issueBtn.textContent = '✅ اعتماد وإصدار التذكرة وإضافتها للطابور والسجل';
-    } else if (hasOverflow) {
-      const overflowMalax = Math.max(1, Math.ceil(overflowKg / 600));
-      splitBox.innerHTML = `
-        <div class="alert-box alert-warn">
-          ⚠️ <strong>قاعدة الفصل (Split-Ticket):</strong> الوزن الإجمالي (${totalWithUnann} كغم) يتجاوز سعة الـ ${bookedMalax} خلاطات (${maxCap} كغم) بفائض <strong>${overflowKg} كغم</strong>.
-          <div class="split-options">
-            <label>
-              <input type="radio" name="splitMode" value="split" ${splitOverflowMode === 'split' ? 'checked' : ''} onchange="setSplitMode('split')" />
-              فصل فعلي إلى تذكرتين: <strong>${tCode}</strong> (${maxCap} كغم) + <strong>${tCode2}</strong> (${overflowKg} كغم — ${overflowMalax} خلاط)
-            </label>
-            <label>
-              <input type="radio" name="splitMode" value="merge" ${splitOverflowMode === 'merge' ? 'checked' : ''} onchange="setSplitMode('merge')" />
-              دمج كامل الوزن (${totalWithUnann} كغم — ${Math.ceil(totalWithUnann / 600)} خلاطات) في تذكرة واحدة <strong>${tCode}</strong>
-            </label>
-          </div>
-        </div>`;
-      if (splitOverflowMode === 'split') {
-        splitNote.style.display = 'block';
-        splitNote.textContent = `سيتم إصدار تذكرة ثانية تلقائياً (${tCode2}) للـ ${overflowKg} كغم الإضافية عند الاعتماد.`;
-        issueBtn.textContent = `✅ اعتماد وإصدار التذكرتين (${tCode} + ${tCode2})`;
-      } else {
-        splitNote.style.display = 'none';
-        issueBtn.textContent = `✅ اعتماد وإصدار تذكرة مدمجة (${totalWithUnann} كغم)`;
-      }
-    } else {
-      splitBox.innerHTML = '';
-      splitNote.style.display = 'none';
-      issueBtn.textContent = '✅ اعتماد وإصدار التذكرة وإضافتها للطابور والسجل';
-    }
-
     currentTicketObj = {
-      ticket: tCode, name, phone, kg: effectiveKg, malax: effectiveMalax, line: assignedLine,
+      ticket: tCode, name, phone, kg: weightKg, malax: malaxCount, line: assignedLine,
       age: ageHrs, priorityScore, risk: riskText, liveWaitMin: estWait,
       stage: 'weighing',
       stageEndTs: Date.now() + WEIGHING_MINUTES * 60 * 1000,
       readyForOil: false,
       registeredAt: now.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
-      start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
-      hasSplitSecond: hasOverflow && splitOverflowMode === 'split',
-      overflowKg: overflowKg,
-      overflowMalax: hasOverflow ? Math.max(1, Math.ceil(overflowKg / 600)) : 0
+      start: startDt.toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })
     };
   }
 
@@ -1286,48 +1244,18 @@
       return;
     }
     updateTicket();
-
-    const { hasSplitSecond, overflowKg, overflowMalax, ...primaryEntry } = currentTicketObj;
-    liveQueue.push({ ...primaryEntry });
-    dailyLog.push({ ...primaryEntry, status: 'توزين وغسيل', oilKg: '', oilTins: '', yieldPct: '', finishedAt: '' });
+    const entry = { ...currentTicketObj };
+    liveQueue.push(entry);
+    dailyLog.push({ ...entry, status: 'توزين وغسيل', oilKg: '', oilTins: '', yieldPct: '', finishedAt: '' });
     nextTicketCounter++;
-
-    let msg = `✅ تم إصدار التذكرة ${primaryEntry.ticket} (${primaryEntry.kg} كغم) على الخط ${primaryEntry.line}.`;
-
-    if (hasSplitSecond && overflowKg > 0) {
-      const t2Code = 'M-' + String(nextTicketCounter).padStart(3, '0');
-      const t2Line = getTargetLineForNewLoad(overflowKg);
-      const t2Entry = {
-        ticket: t2Code,
-        name: rawName,
-        phone: primaryEntry.phone,
-        kg: overflowKg,
-        malax: overflowMalax,
-        line: t2Line,
-        age: primaryEntry.age,
-        priorityScore: primaryEntry.priorityScore,
-        risk: primaryEntry.risk,
-        liveWaitMin: 0,
-        stage: 'weighing',
-        stageEndTs: Date.now() + WEIGHING_MINUTES * 60 * 1000,
-        readyForOil: false,
-        registeredAt: primaryEntry.registeredAt,
-        start: primaryEntry.start
-      };
-      liveQueue.push(t2Entry);
-      dailyLog.push({ ...t2Entry, status: 'توزين وغسيل (مفصولة Split)', oilKg: '', oilTins: '', yieldPct: '', finishedAt: '' });
-      nextTicketCounter++;
-      msg = `✅ تم فصل الحمولة وإصدار تذكرتين: ${primaryEntry.ticket} (${primaryEntry.kg} كغم) و ${t2Code} (${overflowKg} كغم).`;
-    }
 
     document.getElementById('fName').value = '';
     document.getElementById('fPhone').value = '';
-    document.getElementById('unannKg').value = '0';
     saveState();
     renderControlRoom();
     renderLiveQueue();
     updateTicket();
-    showToast(msg);
+    showToast(`✅ تم إصدار التذكرة ${entry.ticket} (${entry.kg} كغم) على الخط #${entry.line}.`);
 
     if (document.getElementById('autoDownloadCsv').checked) {
       exportDailyLogCSV();
@@ -1373,31 +1301,120 @@
     updateTicket();
   }
 
+  function setAddOlivesMode(mode) {
+    addOlivesMode = mode;
+    previewAddOlives();
+  }
+
   function addOlivesToTicket(ticketCode) {
     const q = liveQueue.find(x => x.ticket === ticketCode);
     if (!q) return;
-    const input = prompt(`تعديل التذكرة (${q.ticket} — ${q.name})\nالوزن الحالي: ${q.kg} كغم.\nأدخل كمية الزيتون الإضافية بالكيلو (مثال: 400 أو -100):`, '300');
-    if (input === null) return;
-    const extraKg = Number(input);
-    if (isNaN(extraKg) || extraKg === 0) {
-      alert('يرجى إدخال رقم صحيح.');
+    activeAddTicket = ticketCode;
+    addOlivesMode = 'split';
+    const maxCap = q.malax * 600;
+    document.getElementById('addOlivesMeta').innerHTML =
+      `<strong>${escapeHtml(q.ticket)} — ${escapeHtml(q.name)}</strong><br/>الوزن الحالي: <strong>${q.kg.toLocaleString()} كغم</strong> • المحجوز: <strong>${q.malax} خلاط</strong> (سعة <strong>${maxCap.toLocaleString()} كغم</strong>) • الخط #${q.line}`;
+    document.getElementById('addOlivesExtraKg').value = '300';
+    previewAddOlives();
+    document.getElementById('addOlivesModal').classList.add('open');
+    setTimeout(() => document.getElementById('addOlivesExtraKg').focus(), 80);
+  }
+
+  function previewAddOlives() {
+    const q = liveQueue.find(x => x.ticket === activeAddTicket);
+    const box = document.getElementById('addOlivesPreviewBox');
+    if (!q || !box) return;
+    const extraKg = Number(document.getElementById('addOlivesExtraKg').value) || 0;
+    const newTotal = Math.max(100, q.kg + extraKg);
+    const maxCap = q.malax * 600;
+
+    if (extraKg === 0) {
+      box.innerHTML = '';
       return;
     }
-    const newKg = Math.max(100, q.kg + extraKg);
-    q.kg = newKg;
-    q.malax = Math.max(1, Math.ceil(newKg / 600));
+    if (newTotal <= maxCap) {
+      box.innerHTML = `<div class="alert-box alert-ok">✅ <strong>ضمن السعة المحجوزة:</strong> الإجمالي الجديد (${newTotal.toLocaleString()} كغم) يتّسع ضمن الـ ${q.malax} خلاطات (${maxCap.toLocaleString()} كغم) بدون إصدار تذكرة جديدة.</div>`;
+    } else {
+      const overflowKg = newTotal - maxCap;
+      const overflowMalax = Math.max(1, Math.ceil(overflowKg / 600));
+      const t2Code = 'M-' + String(nextTicketCounter).padStart(3, '0');
+      box.innerHTML = `
+        <div class="alert-box alert-warn">
+          ⚠️ <strong>تجاوز السعة المحجوزة (Split-Ticket):</strong> الإجمالي (${newTotal.toLocaleString()} كغم) يتجاوز سعة الـ ${q.malax} خلاطات (${maxCap.toLocaleString()} كغم) بفائض <strong>${overflowKg.toLocaleString()} كغم</strong>.
+          <div class="split-options">
+            <label>
+              <input type="radio" name="addOlivesMode" value="split" ${addOlivesMode === 'split' ? 'checked' : ''} onchange="setAddOlivesMode('split')" />
+              فصل الفائض بتذكرة جديدة: تبقى <strong>${escapeHtml(q.ticket)}</strong> (${maxCap.toLocaleString()} كغم) + تصدر <strong>${t2Code}</strong> (${overflowKg.toLocaleString()} كغم — ${overflowMalax} خلاط)
+            </label>
+            <label>
+              <input type="radio" name="addOlivesMode" value="merge" ${addOlivesMode === 'merge' ? 'checked' : ''} onchange="setAddOlivesMode('merge')" />
+              دمج كامل الوزن (${newTotal.toLocaleString()} كغم — ${Math.ceil(newTotal / 600)} خلاطات) في نفس التذكرة <strong>${escapeHtml(q.ticket)}</strong>
+            </label>
+          </div>
+        </div>`;
+    }
+  }
 
-    const logItem = dailyLog.find(d => d.ticket === ticketCode);
-    if (logItem) {
-      logItem.kg = q.kg;
-      logItem.malax = q.malax;
+  function confirmAddOlives() {
+    const q = liveQueue.find(x => x.ticket === activeAddTicket);
+    if (!q) { closeModal('addOlivesModal'); return; }
+    const extraKg = Number(document.getElementById('addOlivesExtraKg').value) || 0;
+    if (extraKg === 0) {
+      alert('يرجى إدخال كمية زيتون غير صفرية.');
+      return;
+    }
+    const newTotal = Math.max(100, q.kg + extraKg);
+    const maxCap = q.malax * 600;
+    const logItem = dailyLog.find(d => d.ticket === q.ticket);
+    let msg = '';
+
+    if (newTotal <= maxCap) {
+      q.kg = newTotal;
+      if (logItem) logItem.kg = q.kg;
+      msg = `✅ تم تحديث التذكرة ${q.ticket} إلى ${q.kg} كغم وتحديث أوقات الجميع.`;
+    } else if (addOlivesMode === 'split') {
+      const overflowKg = newTotal - maxCap;
+      const overflowMalax = Math.max(1, Math.ceil(overflowKg / 600));
+      q.kg = maxCap;
+      if (logItem) logItem.kg = maxCap;
+
+      const t2Code = 'M-' + String(nextTicketCounter).padStart(3, '0');
+      const t2Line = getTargetLineForNewLoad(overflowKg);
+      const t2Entry = {
+        ticket: t2Code,
+        name: q.name,
+        phone: q.phone || '',
+        kg: overflowKg,
+        malax: overflowMalax,
+        line: t2Line,
+        age: q.age || 12,
+        priorityScore: q.priorityScore || 1,
+        risk: q.risk,
+        liveWaitMin: 0,
+        stage: 'weighing',
+        stageEndTs: Date.now() + WEIGHING_MINUTES * 60 * 1000,
+        readyForOil: false,
+        registeredAt: new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }),
+        start: q.start
+      };
+      liveQueue.push(t2Entry);
+      dailyLog.push({ ...t2Entry, status: 'توزين وغسيل (مفصولة)', oilKg: '', oilTins: '', yieldPct: '', finishedAt: '' });
+      nextTicketCounter++;
+      msg = `✅ تم فصل الفائض: بقيت ${q.ticket} (${maxCap} كغم) وصدرت ${t2Code} (${overflowKg} كغم) على الخط #${t2Line}.`;
+    } else {
+      q.kg = newTotal;
+      q.malax = Math.max(1, Math.ceil(newTotal / 600));
+      if (logItem) { logItem.kg = q.kg; logItem.malax = q.malax; }
+      msg = `✅ تم دمج الوزن: أصبحت ${q.ticket} (${q.kg} كغم — ${q.malax} خلاط) وتحدّثت أوقات الجميع.`;
     }
 
+    activeAddTicket = null;
+    closeModal('addOlivesModal');
     saveState();
     renderControlRoom();
     renderLiveQueue();
     updateTicket();
-    showToast(`✅ تم تحديث ${q.ticket} إلى ${q.kg} كغم (${q.malax} خلاط) وتحديث أوقات الجميع.`);
+    showToast(msg);
   }
 
   // Manual Move Line Modal
@@ -1693,19 +1710,19 @@
   }
 
   const fallbackSummary = [
-    ['FIFO', '182.77', '17.44', '0.00%', '8.85', '27.16%', '3.84', '67.30%'],
-    ['SPT', '175.14', '18.90', '4.17%', '8.96', '27.07%', '3.84', '67.13%'],
-    ['APPOINTMENTS', '131.48', '8.63', '28.06%', '8.18', '27.82%', '3.86', '69.82%'],
-    ['HYBRID', '120.38', '6.93', '34.14%', '8.02', '27.68%', '3.86', '70.19%'],
-    ['SMART_QUALITY', '133.02', '7.81', '27.22%', '8.30', '27.86%', '3.86', '69.42%']
+    ['FIFO', '203.49', '16.35', '0.00%', '9.62', '27.47%', '3.34', '77.82%'],
+    ['SPT', '197.26', '15.25', '3.06%', '9.42', '27.46%', '3.37', '77.82%'],
+    ['APPOINTMENTS', '152.07', '15.64', '25.27%', '8.98', '27.00%', '3.41', '78.69%'],
+    ['HYBRID', '138.41', '14.44', '31.98%', '8.05', '26.94%', '3.45', '81.13%'],
+    ['SMART_QUALITY', '146.25', '13.50', '28.13%', '8.05', '26.82%', '3.42', '81.24%']
   ];
 
   const fallbackMlPolicy = [
-    ['FIFO', '986', '104.78', '0.3620', '98.68%', '0.9980'],
-    ['SPT', '986', '93.88', '0.4283', '98.78%', '0.9988'],
-    ['APPOINTMENTS', '990', '81.11', '0.1859', '98.69%', '0.9995'],
-    ['HYBRID', '990', '75.14', '0.2471', '98.48%', '0.9992'],
-    ['SMART_QUALITY', '990', '83.21', '0.0872', '98.69%', '0.9989']
+    ['FIFO', '983', '118.68', '0.2768', '98.98%', '0.9965'],
+    ['SPT', '983', '109.85', '0.2762', '99.69%', '0.9999'],
+    ['APPOINTMENTS', '983', '67.68', '0.3759', '99.59%', '0.9994'],
+    ['HYBRID', '983', '68.80', '0.1627', '99.29%', '0.9990'],
+    ['SMART_QUALITY', '983', '75.27', '0.2484', '99.29%', '0.9979']
   ];
 
   function renderTable(id, rows, highlightKey) {
@@ -1769,12 +1786,7 @@
       liveLoaded++;
     } catch (e) { renderTable('mlPolicyTable', fallbackMlPolicy, bestPolicy); }
 
-    const statusEl = document.getElementById('resultsSyncStatus');
-    if (statusEl) {
-      statusEl.textContent = liveLoaded >= 2
-        ? '✅ البيانات معروضة مباشرة من أحدث تشغيل في مجلد results/ (تتحدث تلقائياً بعد كل رفع على GitHub).'
-        : 'ℹ️ عرض الأرقام المرجعية الاحتياطية (v2.6) — شغّل python run_experiments.py و python train_ml_predictor.py وارفعهما لتحديث تلقائي لنتائج v3.0.';
-    }
+
   }
 
   setInterval(() => {
