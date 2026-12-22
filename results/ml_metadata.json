@@ -1,0 +1,11 @@
+{
+  "version": "v3.0",
+  "engine": "XGBoost",
+  "train_rows": 20470,
+  "test_rows": 4915,
+  "overall_wait_mae_min": 86.43,
+  "overall_wait_r2": 0.3343,
+  "overall_acidity_acc_pct": 99.31,
+  "overall_acidity_f1": 0.9874,
+  "overall_acidity_auc": 0.999
+}

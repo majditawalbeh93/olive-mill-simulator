@@ -1,0 +1,15 @@
+{
+  "version": "v3.0",
+  "crn_verified": true,
+  "total_rows": 25385,
+  "best_policy": "HYBRID",
+  "fifo_wait_min": 203.49,
+  "best_wait_min": 138.41,
+  "wait_reduction_pct": 31.98,
+  "best_p_value": 2.6016501310160184e-12,
+  "fifo_overtime_hrs": 9.62,
+  "best_overtime_hrs": 8.05,
+  "overtime_saved_hrs": 1.57,
+  "breakdown_wait_delta_min": 18.99,
+  "breakdown_ot_delta_hrs": 0.83
+}
