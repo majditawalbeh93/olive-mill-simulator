@@ -1,0 +1,21 @@
+Olive Mill Operations & Scheduling — Group 4 (Course 315330)
+============================================================
+
+1. Live Web Control Room (Open on any device — no install):
+   https://majditawalbeh93.github.io/olive-mill-simulator/
+
+2. GitHub Repository (Source code, docs & results):
+   https://github.com/majditawalbeh93/olive-mill-simulator
+
+3. Local Streamlit Dashboard (Optional — run inside project folder):
+   python -m streamlit run app.py
+   (Local URL: http://localhost:8501)
+
+4. Re-generate Simulation & ML Outputs (Optional — if code changes):
+   python -m pip install -r requirements.txt
+   python run_experiments.py
+   python train_ml_predictor.py
+
+
+
+https://majditawalbeh93.github.io/olive-mill-simulator/
