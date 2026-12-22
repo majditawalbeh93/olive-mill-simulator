@@ -69,6 +69,56 @@ def get_active_lines_count(current_load, max_lines=4, dynamic_scaling=True):
     return 1
 
 
+def estimate_farmer_ticket(
+    farmer_name,
+    weight_kg,
+    queue_loads,
+    policy="HYBRID",
+    max_lines=4,
+    harvest_age_hrs=12.0,
+    container="Burlap",
+):
+    """Estimate bank-style ticket metrics for a single incoming farmer load."""
+    malaxers_needed = max(1, math.ceil(weight_kg / 600.0))
+    active_lines = get_active_lines_count(queue_loads + 1, max_lines=max_lines, dynamic_scaling=True)
+    assigned_line = (queue_loads % active_lines) + 1
+
+    policy_factor = {
+        "FIFO": 1.00,
+        "SPT": 0.96,
+        "APPOINTMENTS": 0.72,
+        "HYBRID": 0.66,
+        "SMART_QUALITY": 0.73,
+    }.get(policy, 1.00)
+
+    loads_ahead_on_line = queue_loads / max(1, active_lines)
+    est_wait_min = round(loads_ahead_on_line * 24.0 * policy_factor)
+    est_proc_min = round(5.0 + 30.0 + (0.04 * weight_kg))
+    est_total_min = est_wait_min + est_proc_min
+
+    cont_mult = CONTAINER_MULT.get(container, 1.0)
+    eff_age = (harvest_age_hrs + (est_wait_min / 60.0)) * cont_mult
+    if eff_age > 36.0:
+        fermentation_status = "🔴 مرتفع جداً (أولوية قصوى)"
+    elif eff_age > 24.0:
+        fermentation_status = "🟡 متوسط (يُنصح بالعصر قريباً)"
+    else:
+        fermentation_status = "✅ آمن (حموضة طبيعية)"
+
+    return {
+        "farmer_name": farmer_name,
+        "weight_kg": weight_kg,
+        "malaxers_needed": malaxers_needed,
+        "active_lines": active_lines,
+        "assigned_line": assigned_line,
+        "est_wait_min": est_wait_min,
+        "est_proc_min": est_proc_min,
+        "est_total_min": est_total_min,
+        "effective_age_hrs": round(eff_age, 1),
+        "fermentation_status": fermentation_status,
+    }
+
+
 def run_simulation(
     seed=300,
     policy="SMART_QUALITY",
@@ -80,7 +130,7 @@ def run_simulation(
     shift_minutes=720,
 ):
     """
-    Industrial 6-Stage Olive Mill DES (v2.1):
+    Industrial 6-Stage Olive Mill DES (v2.6 - Operational Focus):
     Logs real-time mill state at arrival (pending_kg, busy_malaxers, decanter_queue, down_lines)
     for high-accuracy Surrogate ML prediction.
     """
@@ -260,12 +310,6 @@ def run_simulation(
     total_decanter_busy = sum(ln["decanter_busy"] for ln in lines)
     effective_util = min((total_decanter_busy / (avg_active_lines * total_horizon)) * 100.0, 100.0)
 
-    total_kg = res_df["weight_kg"].sum()
-    revenue_jod = total_kg * 0.06
-    normal_cost_jod = avg_active_lines * (shift_minutes / 60.0) * 18.0
-    overtime_cost_jod = avg_active_lines * overtime_hrs * 28.0
-    net_profit_jod = revenue_jod - normal_cost_jod - overtime_cost_jod
-
     summary = {
         "seed": seed,
         "policy": policy,
@@ -276,7 +320,5 @@ def run_simulation(
         "effective_util_pct": effective_util,
         "real_acidity_risk_pct": res_df["high_acidity_risk"].mean() * 100.0,
         "total_downtime_min": sum(ln["downtime_min"] for ln in lines),
-        "overtime_cost_jod": overtime_cost_jod,
-        "net_profit_jod": net_profit_jod,
     }
     return summary, res_df

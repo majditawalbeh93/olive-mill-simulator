@@ -33,7 +33,7 @@ for policy in POLICIES:
         res_df["seed"] = s
         training_dfs.append(res_df)
 
-        if policy in ("FIFO", "SMART_QUALITY"):
+        if policy in ("FIFO", "HYBRID"):
             stage_waits.append({
                 "Policy": policy,
                 "1. Weigh": res_df["wait_weigh"].mean(),
@@ -44,7 +44,7 @@ for policy in POLICIES:
                 "6. Filling": res_df["wait_fill"].mean(),
             })
 
-# Save full ML training dataset (~25,000 rows)
+# Save full ML training dataset
 df_train = pd.concat(training_dfs, ignore_index=True)
 df_train.to_csv("results/mill_training_dataset.csv", index=False)
 print(f"Saved ML training dataset: results/mill_training_dataset.csv ({len(df_train):,} rows)")
@@ -62,8 +62,6 @@ for policy in POLICIES:
     ot_mean, _ = ci_95(sub["overtime_hours"])
     u_mean, _ = ci_95(sub["effective_util_pct"])
     r_mean, _ = ci_95(sub["real_acidity_risk_pct"])
-    p_mean, _ = ci_95(sub["net_profit_jod"])
-    ot_cost, _ = ci_95(sub["overtime_cost_jod"])
     act_mean = sub["avg_active_lines"].mean()
     reduction_pct = ((fifo_mean - w_mean) / fifo_mean) * 100.0
     p_val = np.nan if policy == "FIFO" else stats.ttest_rel(fifo_waits, sub["avg_wait_min"].values)[1]
@@ -75,15 +73,14 @@ for policy in POLICIES:
         "Wait_Reduction_Pct": round(reduction_pct, 2),
         "Overtime_Hrs": round(ot_mean, 2),
         "Acidity_Risk_Pct": round(r_mean, 2),
-        "Overtime_Cost_JOD": round(ot_cost, 1),
-        "Net_Profit_JOD": round(p_mean, 1),
         "Avg_Active_Lines": round(act_mean, 2),
+        "Effective_Util_Pct": round(u_mean, 2),
         "Paired_t_pvalue": p_val,
     })
 
 df_summary = pd.DataFrame(summary_rows)
 df_summary.to_csv("results/summary_comparison.csv", index=False)
-print("\n=== 30-Replication Summary (v2.0: 5 Policies, Breakdowns, Perishability & JOD Financials) ===")
+print("\n=== 30-Replication Summary (v2.6: Operational Efficiency & Breakdowns) ===")
 print(df_summary.to_string(index=False))
 
 # Sensitivity Analysis
@@ -91,20 +88,20 @@ sens_configs = [
     ("FIFO (-15% Demand)", "FIFO", 0.85, True),
     ("FIFO (Base + Breakdowns)", "FIFO", 1.00, True),
     ("FIFO (+15% Demand)", "FIFO", 1.15, True),
-    ("SMART_QUALITY (-15% Demand)", "SMART_QUALITY", 0.85, True),
-    ("SMART_QUALITY (Base + Breakdowns)", "SMART_QUALITY", 1.00, True),
-    ("SMART_QUALITY (+15% Demand)", "SMART_QUALITY", 1.15, True),
-    ("SMART_QUALITY (No Breakdowns)", "SMART_QUALITY", 1.00, False),
+    ("HYBRID (-15% Demand)", "HYBRID", 0.85, True),
+    ("HYBRID (Base + Breakdowns)", "HYBRID", 1.00, True),
+    ("HYBRID (+15% Demand)", "HYBRID", 1.15, True),
+    ("HYBRID (No Breakdowns)", "HYBRID", 1.00, False),
 ]
 sens_rows = []
 for label, pol, mult, brk in sens_configs:
-    waits, ots, profits, risks = [], [], [], []
+    waits, ots, risks, utils = [], [], [], []
     for s in SEEDS:
         summ, _ = run_simulation(seed=s, policy=pol, rate_multiplier=mult, enable_breakdowns=brk)
         waits.append(summ["avg_wait_min"])
         ots.append(summ["overtime_hours"])
-        profits.append(summ["net_profit_jod"])
         risks.append(summ["real_acidity_risk_pct"])
+        utils.append(summ["effective_util_pct"])
     w_m, w_h = ci_95(pd.Series(waits))
     sens_rows.append({
         "Scenario": label,
@@ -112,7 +109,7 @@ for label, pol, mult, brk in sens_configs:
         "Wait_CI95": round(w_h, 2),
         "Overtime_Hrs": round(np.mean(ots), 2),
         "Acidity_Risk_Pct": round(np.mean(risks), 2),
-        "Net_Profit_JOD": round(np.mean(profits), 1),
+        "Effective_Util_Pct": round(np.mean(utils), 2),
     })
 
 df_sens = pd.DataFrame(sens_rows)
@@ -132,12 +129,12 @@ axes[0].tick_params(axis="x", rotation=15)
 axes[0].grid(axis="y", linestyle=":", alpha=0.6)
 
 df_stages = pd.DataFrame(stage_waits).groupby("Policy").mean().T
-df_stages.plot(kind="bar", ax=axes[1], color=["#1b365d", "#7b1fa2"], edgecolor="black", alpha=0.9)
-axes[1].set_title("6-Stage Bottleneck Breakdown (FIFO vs SMART_QUALITY)", fontweight="bold")
+df_stages.plot(kind="bar", ax=axes[1], color=["#1b365d", "#2e7d32"], edgecolor="black", alpha=0.9)
+axes[1].set_title("6-Stage Bottleneck Breakdown (FIFO vs HYBRID)", fontweight="bold")
 axes[1].set_ylabel("Average Wait (Minutes)")
 axes[1].tick_params(axis="x", rotation=20)
 axes[1].grid(axis="y", linestyle=":", alpha=0.6)
 
 plt.tight_layout()
 plt.savefig("results/scenario_comparison_30runs.png", dpi=300)
-print("\nSaved v2.0 charts and CSVs in results/ folder!")
+print("\nSaved v2.6 charts and CSVs in results/ folder!")

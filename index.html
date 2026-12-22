@@ -1256,7 +1256,7 @@
       if (!r1.ok) throw new Error();
       const rows1 = (await r1.text()).trim().split('\n').slice(1).map(l => {
         const c = l.split(',');
-        return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[8]];
+        return [c[0], c[1], c[2], c[3] + '%', c[4], c[5] + '%', c[6]];
       });
       renderTable('summaryTable', rows1, 'HYBRID');
     } catch (e) { renderTable('summaryTable', fallbackSummary, 'HYBRID'); }

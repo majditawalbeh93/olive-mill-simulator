@@ -1,8 +1,8 @@
-Scenario,Avg_Wait_Min,Wait_CI95,Overtime_Hrs,Acidity_Risk_Pct,Net_Profit_JOD
-FIFO (-15% Demand),120.57,13.77,5.39,27.25,3957.7
-FIFO (Base + Breakdowns),182.77,17.44,8.85,27.16,4627.1
-FIFO (+15% Demand),259.98,22.48,13.02,26.79,5215.8
-SMART_QUALITY (-15% Demand),73.59,4.88,4.22,25.98,4178.9
-SMART_QUALITY (Base + Breakdowns),133.02,7.81,8.3,27.86,4722.3
-SMART_QUALITY (+15% Demand),205.39,10.23,12.66,27.93,5233.4
-SMART_QUALITY (No Breakdowns),111.35,6.8,6.51,27.72,4914.9
+Scenario,Avg_Wait_Min,Wait_CI95,Overtime_Hrs,Acidity_Risk_Pct,Effective_Util_Pct
+FIFO (-15% Demand),120.57,13.77,5.39,27.25,68.24
+FIFO (Base + Breakdowns),182.77,17.44,8.85,27.16,67.3
+FIFO (+15% Demand),259.98,22.48,13.02,26.79,65.37
+HYBRID (-15% Demand),65.75,3.82,4.17,26.12,74.04
+HYBRID (Base + Breakdowns),120.38,6.93,8.02,27.68,70.19
+HYBRID (+15% Demand),191.46,10.98,11.44,27.91,69.16
+HYBRID (No Breakdowns),99.05,7.04,6.11,27.62,77.69
